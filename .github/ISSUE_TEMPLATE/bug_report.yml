@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please do not include personal data.** No data file, backup, journal or reflection text, names of people or schools, API keys, email addresses, or screenshots that show them. Use made-up examples. Logs can contain file and folder names: read them and remove anything private first.
+        Security or privacy problem? Do not post it here: see SECURITY.md (private vulnerability reporting).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings > About
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Linux distribution, desktop and session type
+      placeholder: "for example Debian 13, GNOME, Wayland"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps with made-up data.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Cleaned log lines (optional)
+      description: Only the few relevant lines from main.log, with anything private removed.
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: I removed personal data (names, schools, emails, keys, paths with my user name) from everything I wrote and attached.
+          required: true

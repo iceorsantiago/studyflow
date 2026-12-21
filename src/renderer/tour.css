@@ -1,0 +1,18 @@
+/* The first-run tour: a dim layer, a ring around the real element and a card. Contrast follows the tokens (text on raised >= 4.5:1). */
+.tour-layer{position:fixed;inset:0;z-index:1200;background:rgba(11,6,20,.66)}
+.tour-layer.tour-centered{display:grid;place-items:center;padding:16px}
+.tour-layer.tour-spot{background:transparent}.tour-spot .tour-ring{box-shadow:0 0 0 9999px rgba(11,6,20,.66)}
+.tour-ring{position:fixed;border:3px solid var(--sf-hint);border-radius:12px;background:transparent;pointer-events:none;transition:left .2s,top .2s,width .2s,height .2s}
+.tour-card{background:var(--sf-raised);color:var(--sf-text);border:1.5px solid var(--sf-edge);border-radius:16px;padding:20px 22px;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.tour-card h2{margin:2px 0 8px;font-size:20px;line-height:1.25;outline:none}
+.tour-card p{margin:0 0 12px;line-height:1.5;font-size:15px;color:var(--sf-text)}
+.tour-card .tour-count{font-size:13px;color:var(--sf-muted);margin-bottom:4px;font-weight:600}
+.tour-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.tour-actions button{min-height:36px;min-width:44px}
+.tour-spacer{flex:1}
+.tour-card button:focus-visible{outline:var(--sf-focus-width,2.5px) solid var(--sf-focus,#67E8F9);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tour-layer.tour-spot{background:transparent}.tour-spot .tour-ring{box-shadow:0 0 0 9999px rgba(11,6,20,.66)}
+.tour-ring{transition:none}}
+.setup-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.setup-banner strong{color:var(--sf-text)}
+.setup-banner .tour-link{margin-left:auto}

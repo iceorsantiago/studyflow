@@ -1,0 +1,52 @@
+/* Hero scene (welcome and Home). Colours come from tokens.css; the lamp tone (--sf-lamp) is used only here. The laptop is the
+   main subject: it takes about 58 percent of the width, its screen lights the desk, and the cat sits beside it. */
+.sf-hero{position:relative;overflow:hidden;border-radius:var(--sf-radius-lg);border:1.5px solid var(--sf-line);background:var(--sf-ground);aspect-ratio:700/240;width:100%;max-width:1100px;margin-inline:auto}
+/* Home: the whole width of the column (up to 1160 px, about 200 to 300 px tall); the aspect ratio comes from the CSS so the cat can never be cut off */
+.sf-hero.is-compact{aspect-ratio:700/204;max-width:1160px}
+.home-hero{margin:0 0 14px}.home-hero:empty{display:none}.wiz-hero{margin:0 0 14px}
+.sf-hero .hero-svg{display:block;width:100%;height:100%}
+.sf-hero .hero-stop-a{stop-color:var(--sf-hero-sky-top)}.sf-hero .hero-stop-b{stop-color:var(--sf-ground)}
+.sf-hero .hero-moon-a{stop-color:var(--sf-hero-pane);stop-opacity:0}.sf-hero .hero-moon-b{stop-color:var(--sf-hero-moon);stop-opacity:.55}
+.sf-hero .hero-glow-in{stop-color:var(--sf-lamp);stop-opacity:.3}.sf-hero .hero-glow-out{stop-color:var(--sf-lamp);stop-opacity:0}
+.sf-hero .hero-sg-in{stop-color:var(--sf-accent);stop-opacity:.34}.sf-hero .hero-sg-out{stop-color:var(--sf-accent);stop-opacity:0}
+.sf-hero .hero-scr-a{stop-color:var(--sf-wash-2)}.sf-hero .hero-scr-b{stop-color:var(--sf-hero-pane)}
+.sf-hero .hero-pane{fill:var(--sf-hero-pane);stroke:var(--sf-line);stroke-width:4}
+.sf-hero .hero-bldg{fill:var(--sf-surface)}
+.sf-hero .hero-lit-c{fill:var(--sf-hint)}.sf-hero .hero-lit-w{fill:var(--sf-text)}
+.sf-hero .hero-rain line{stroke:var(--sf-accent);stroke-opacity:.45;stroke-width:1.1;stroke-linecap:round}
+.sf-hero .hero-frame{stroke:var(--sf-line);stroke-width:3}
+.sf-hero .hero-desk{fill:var(--sf-surface)}.sf-hero .hero-sill{fill:var(--sf-line)}
+.sf-hero .hero-lamp-glow,.sf-hero .hero-desk-glow{pointer-events:none}
+.sf-hero .hero-laptop{fill:var(--sf-hero-pane);stroke:var(--sf-accent);stroke-width:2.2}
+.sf-hero .hero-base{fill:var(--sf-line);stroke:var(--sf-accent);stroke-width:1.6;stroke-linejoin:round}
+.sf-hero .hero-pad{fill:var(--sf-surface);opacity:.8}
+.sf-hero .hero-scr-bar{fill:var(--sf-line);opacity:.7}
+.sf-hero .hero-dot-a{fill:var(--sf-hint)}.sf-hero .hero-dot-b{fill:var(--sf-accent)}.sf-hero .hero-dot-c{fill:var(--sf-text)}
+.sf-hero .hero-code-c{fill:var(--sf-hint)}.sf-hero .hero-code-a{fill:var(--sf-accent)}.sf-hero .hero-code-t{fill:var(--sf-text)}
+.sf-hero .hero-code{opacity:.9;transform-box:fill-box;transform-origin:0 50%}
+.sf-hero .hero-cursor{fill:var(--sf-text);animation:hero-cursor 1s steps(1) infinite}
+.sf-hero .hero-shadow{fill:var(--sf-ground);opacity:.55}
+.sf-hero .hero-rain-a{animation:hero-fall 1.1s steps(8) infinite}
+.sf-hero .hero-rain-b{animation:hero-fall 1.7s steps(11) infinite}
+/* a study session is running: the code lines write themselves one after another and the cursor is quicker */
+.sf-hero.is-working .hero-code{animation:hero-type 6s ease-in-out infinite}
+.sf-hero.is-working .hero-code-n1{animation-delay:.5s}.sf-hero.is-working .hero-code-n2{animation-delay:1s}.sf-hero.is-working .hero-code-n3{animation-delay:1.5s}.sf-hero.is-working .hero-code-n4{animation-delay:2s}
+.sf-hero.is-working .hero-code-n5{animation-delay:2.5s}.sf-hero.is-working .hero-code-n6{animation-delay:3s}.sf-hero.is-working .hero-code-n7{animation-delay:3.5s}.sf-hero.is-working .hero-code-n8{animation-delay:4s}.sf-hero.is-working .hero-code-n9{animation-delay:4.5s}
+.sf-hero.is-working .hero-cursor{animation-duration:.6s}
+@keyframes hero-fall{from{transform:translateY(-30px)}to{transform:translateY(40px)}}
+@keyframes hero-cursor{50%{opacity:0}}
+@keyframes hero-type{0%{transform:scaleX(.05);opacity:.4}18%,86%{transform:scaleX(1);opacity:.9}100%{transform:scaleX(1);opacity:.9}}
+/* the companion corner cat steps aside while a hero is on screen */
+body.has-hero #sfCompanion{opacity:0}
+/* still image: Settings switch, reduced motion, and (paused) an unfocused window */
+.sf-hero.is-still *,.sf-hero.is-still *::before{animation:none!important}
+.sf-hero.is-paused *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.sf-hero *{animation:none!important}}
+/* reactions: the "purr" bubble above the cat, and the real, keyboard-reachable Pet the cat button */
+.sf-hero .hero-bubble{position:absolute;right:16%;top:12%;font:600 12px/1 inherit;color:var(--sf-accent);background:var(--sf-surface);border:1px solid var(--sf-line);border-radius:10px;padding:3px 8px;pointer-events:none;animation:hero-bubble 3s ease-out forwards}
+@keyframes hero-bubble{0%{opacity:0;transform:translateY(4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+.home-hero-wrap{position:relative}
+.pet-btn{position:absolute;right:10px;bottom:10px;min-width:24px;min-height:28px;padding:3px 10px;font-size:12px;border-radius:14px;background:var(--sf-surface);color:var(--sf-text);border:1px solid var(--sf-edge);cursor:pointer;opacity:.85}
+.pet-btn:hover,.pet-btn:focus-visible{opacity:1;background:var(--sf-line)}
+.pet-btn[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.sf-hero .hero-bubble{animation:none}}

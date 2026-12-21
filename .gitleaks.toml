@@ -1,0 +1,25 @@
+# gitleaks configuration: the default rules stay on; only the fake keys used by the tests are allowed.
+# Every allowed value is an obviously invented string that never worked as a credential.
+title = "StudyFlow gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake API keys used by unit and end-to-end tests"
+regexTarget = "match"
+regexes = [
+  '''sk-ant-api03-abcdefghijklmnopqrstuvwxyz''',
+  '''sk-ant-api03-abcdefghijklmnop''',
+  '''sk-ant-api03-secretsecretsecret''',
+  '''sk-ant-e2e-fake-000000000000''',
+  '''sk-proj-AbCdEfGhIjKlMnOpQrStUvWx''',
+  '''sk-0123456789abcdefghij''',
+  '''sk-test-key-0123456789abcdef''',
+  '''sk-k-0123456789abcdefghij''',
+  '''AIzaSyAbcdefghijklmnopqrstu''',
+  '''AIzaSyAbcdefghijklmnop''',
+  '''AIzaE2EFAKEKEY0000000000000''',
+  '''AIzaFROMENV00000000000000''',
+  '''my-private-diary-sentence-123''',
+]

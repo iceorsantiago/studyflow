@@ -1,0 +1,18 @@
+# Unit tests, lint, a production-dependency audit and a licence check on every push and pull request.
+# The end-to-end suite needs a display and a keyring; run it locally with ./test.sh e2e.
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Licences of everything that ships
+        run: node scripts/check-licenses.cjs

@@ -1,0 +1,5 @@
+test/fixtures/*.ics -text
+
+# Scripts run on Linux/macOS and must keep LF even in a Windows checkout with core.autocrlf=true.
+*.sh text eol=lf
+*.desktop text eol=lf

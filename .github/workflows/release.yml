@@ -1,0 +1,65 @@
+# Manual release build. Produces installers, SHA-256 checksums and an SBOM as workflow artifacts and a DRAFT
+# release. Nothing is published automatically: a maintainer reviews the draft and publishes it by hand.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag for the draft release, e.g. v0.1.0'
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Tools for the .deb maker
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot dpkg
+      - run: npm test
+      - run: npm run make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os }}
+          path: out/make/**
+          if-no-files-found: error
+  sbom-checksums:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - name: SBOM (CycloneDX)
+        run: npm sbom --omit=dev --sbom-format cyclonedx > studyflow-sbom.cdx.json
+      - uses: actions/download-artifact@v4
+        with: { path: dist, pattern: dist-*, merge-multiple: true }
+      - name: SHA-256 checksums
+        run: |
+          cd dist
+          find . -type f \( -name '*.deb' -o -name '*.zip' -o -name '*.exe' -o -name '*.nupkg' \) -exec sha256sum {} + > ../SHA256SUMS.txt
+          cat ../SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-metadata
+          path: |
+            SHA256SUMS.txt
+            studyflow-sbom.cdx.json
+      - name: Create DRAFT release (not published)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "StudyFlow $TAG" \
+            --notes "Draft. Verify SHA256SUMS.txt before publishing." \
+            $(find dist -type f \( -name '*.deb' -o -name '*.zip' -o -name '*.exe' -o -name '*.nupkg' \)) SHA256SUMS.txt studyflow-sbom.cdx.json

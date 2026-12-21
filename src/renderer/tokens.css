@@ -1,0 +1,51 @@
+/* StudyFlow design tokens ("Sidekick"): dark purple ground, neon-white strokes, one cyan hint, one warm lamp tone (hero only).
+   Every colour in the app comes from here. Dark theme only for now: a light theme is added by overriding the
+   semantic tokens under :root[data-theme="light"] (the primitives below stay the same).
+   Contrast (measured, see FRONTEND_REFACTOR_NOTES.md): text tokens are 4.5:1 or better on ground, surface, raised and soft;
+   --sf-edge and the focus ring are 3:1 or better on every surface. Glow is decoration only. */
+:root{
+  /* ---- primitives ---- */
+  --sf-ground:#0B0614;
+  --sf-surface:#150C26;
+  --sf-raised:#1B1030;
+  --sf-soft:#241440;
+  --sf-line:#2E1B52;
+  --sf-line-2:#3B2766;
+  --sf-edge:#8374B8;          /* borders of inputs and controls: >= 3:1 */
+  --sf-accent:#C4B5FD;
+  --sf-accent-2:#A78BFA;
+  --sf-accent-3:#DDD6FE;
+  --sf-primary:#7C3AED;
+  --sf-primary-hi:#8B5CF6;
+  --sf-primary-dim:#5B21B6;
+  --sf-primary-deep:#3B1A7A;
+  --sf-wash-1:#1E1140;
+  --sf-wash-2:#2A1760;
+  --sf-hint:#67E8F9;
+  --sf-lamp:#FFE9B8;
+  --sf-text:#F8F6FF;
+  --sf-muted:#C4B8E6;
+  --sf-quiet:#B3A6DA;         /* smallest secondary text: >= 4.5:1 on soft */
+  /* status (colour is never the only cue) */
+  --sf-danger:#FDA4AF;--sf-danger-bg:#3A1230;--sf-danger-line:#6E2A55;
+  --sf-warn:#F6D38D;--sf-warn-mid:#C9963F;--sf-warn-bg:#2B2218;
+  --sf-ok:#A4C875;--sf-ok-mid:#4F9C7C;--sf-ok-bg:#1D2B25;
+  --sf-info:#8DBFE3;--sf-info-mid:#5FA3B5;--sf-info-bg:#1F2A2D;
+  /* subject palette */
+  --subject-physics:#D7A06B;--subject-os:#F0A0C0;--subject-network:#83A7D6;--subject-ai:#B58AD1;--subject-web:#78B7A4;--subject-db:#D2C278;
+  /* ---- semantic (what styles.css uses) ---- */
+  --bg:var(--sf-ground);--surface:var(--sf-surface);--raised:var(--sf-raised);--soft:var(--sf-soft);--line:var(--sf-line);
+  --muted:var(--sf-muted);--quiet:var(--sf-quiet);--white:var(--sf-text);
+  --red:var(--sf-primary-dim);--red-soft:var(--sf-wash-1);--green:var(--sf-ok);
+  --sf-focus:var(--sf-hint);--sf-focus-width:2.5px;--sf-focus-offset:2.5px;
+  --sf-on-primary:#FFFFFF;
+  /* ---- spacing, radius, glow, type ---- */
+  --sf-space-1:4px;--sf-space-2:8px;--sf-space-3:12px;--sf-space-4:16px;--sf-space-5:24px;--sf-space-6:32px;
+  --radius:18px;--sf-radius-sm:8px;--sf-radius:12px;--sf-radius-lg:18px;
+  --sf-glow:0 0 24px color-mix(in srgb,var(--sf-primary) 35%,transparent);   /* decoration only */
+  --sf-glow-soft:0 0 14px color-mix(in srgb,var(--sf-accent) 22%,transparent);
+  --sf-hero-sky-top:#1A0F33;--sf-hero-pane:#0F0824;--sf-hero-moon:#5B3FBF;
+  color-scheme:dark;
+}
+/* Light theme hook (not shipped yet):
+:root[data-theme="light"]{ --sf-ground:#FBFAFF; --sf-surface:#FFFFFF; ... } */

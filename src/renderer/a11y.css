@@ -1,0 +1,79 @@
+/* Accessibility layer: skip link, focus, contrast, hit areas, tips. Loaded after styles.css so it wins. */
+.skip-link{position:fixed;left:12px;top:-60px;z-index:200;background:var(--sf-text);color:var(--sf-ground);padding:10px 16px;border-radius:8px;font-weight:700;text-decoration:none;transition:top .1s}
+.skip-link:focus{top:10px;outline:3px solid var(--sf-focus);outline-offset:2px}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+h1[tabindex="-1"]:focus{outline:none}
+/* toggle switches: visible focus, 3:1 track and thumb contrast, bigger hit area */
+.toggle{min-width:47px;min-height:26px}
+.toggle input{opacity:0;position:absolute;width:100%;height:100%;margin:0;left:0;top:0;cursor:pointer;z-index:1}
+.toggle span{background:var(--sf-edge);box-shadow:inset 0 0 0 1.5px var(--sf-edge)}
+.toggle input:checked+span{background:var(--sf-primary);box-shadow:inset 0 0 0 1.5px var(--sf-accent)}
+.toggle input:focus-visible+span{outline:3px solid var(--sf-focus);outline-offset:3px}
+/* input borders and placeholders */
+.field input,.field textarea,.field select,.home-composer textarea,input,textarea,select{border-color:var(--sf-edge)}
+.field input,.field textarea,.field select{border-color:var(--sf-edge)}
+::placeholder{color:var(--sf-quiet);opacity:1}
+/* low-contrast small text */
+.wk-col li.free{color:var(--sf-quiet)}
+.sv-rank summary,.sv-rank a{color:var(--sf-accent)}
+.subject-symbol{color:color-mix(in srgb,var(--subject-color),var(--sf-text) 60%);background:color-mix(in srgb,var(--subject-color),var(--sf-ground) 78%)}
+.sv-risk{filter:none}
+/* hit areas of at least 24x24 */
+.wk-check{min-width:24px;min-height:24px;padding:2px 6px 2px 2px;display:inline-grid;place-items:center}
+.wk-x{min-width:24px;min-height:24px}
+.chip-x,.icon-button{min-width:24px;min-height:24px}
+.text-button{min-height:24px}
+/* info tips: a real button, the text is shown in a popup, never in the heading */
+.info-dot{cursor:help;padding:0;background:none;color:var(--sf-muted);border-color:var(--sf-edge);width:24px;height:24px;margin-left:8px;vertical-align:middle}
+.info-dot:hover,.info-dot:focus-visible{color:var(--sf-text);border-color:var(--sf-accent-2)}
+.page-heading .heading-title,.section-header .heading-title{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+#sfTip{position:fixed;z-index:300;max-width:340px;background:var(--sf-soft);color:var(--sf-text);border:1.5px solid var(--sf-edge);border-radius:10px;padding:10px 13px;font-size:13px;line-height:1.5;box-shadow:0 12px 30px color-mix(in srgb,var(--sf-ground) 60%,transparent);pointer-events:none}
+#sfTip[hidden]{display:none}
+/* toasts */
+.toast.is-error{border-color:var(--sf-accent-2);background:var(--sf-wash-2)}
+.toast-close{align-self:flex-end;margin-top:8px;border:1.5px solid var(--sf-edge);background:none;color:var(--sf-text);border-radius:8px;padding:4px 12px;font-size:13px}
+.toast-region{max-width:min(455px,calc(100vw - 52px))}
+/* forced colours: keep the active page and toggle state visible */
+@media (forced-colors:active){.nav-item[aria-current="page"]{outline:2px solid Highlight}.toggle input:checked+span{background:Highlight}.toggle span{border:2px solid ButtonText}}
+/* narrow windows: keep the top bar and bottom bar usable */
+@media (max-width:900px){
+  body{min-width:0}
+  .topbar{height:auto;min-height:56px;flex-wrap:wrap;padding:8px 14px;gap:8px}
+  .topbar-title{font-size:14px;flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+  .topbar-actions{gap:8px;flex-wrap:wrap}
+  .live-clock{display:none}
+  .activity-bar{height:auto;min-height:56px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px}
+  .app-shell{height:auto;min-height:calc(100vh - 80px)}
+}
+/* long names and wide pages wrap instead of pushing content off screen */
+.content-scroll{overflow-x:hidden}
+.panel-card,.page-grid>*,.list-main,.subject-card{min-width:0}
+.list-main strong,.list-main span,.subject-card h3,.card-h,.topbar-title{overflow-wrap:anywhere}
+table{max-width:100%}
+.hw-head{margin:14px 0 4px;font-size:14px}
+.hw-reasons{margin:6px 0 10px 18px;padding:0;color:var(--sf-muted);font-size:13px;line-height:1.5}
+.hw-panel .insight-line{margin:12px 0 4px;font-size:14px;line-height:1.5}
+/* Goal cards title: an h2 (no skipped level) that looks as the old h3 */
+.subject-card h2.card-h{font-size:14.5px;margin:15.5px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Dimmed rows (past, cancelled, done, skipped) stay readable: a quieter colour instead of opacity (4.5:1 on the card) */
+.wk-item.is-past,.wk-item.is-cancelled,.wk-item.is-done,.wk-item.is-skipped,.schedule-row.is-past,.schedule-row.is-cancelled{opacity:1}
+.wk-item.is-past,.wk-item.is-cancelled,.wk-item.is-done,.wk-item.is-skipped{color:var(--sf-quiet);background:var(--sf-raised);filter:none}
+.wk-item.is-past b,.wk-item.is-cancelled b,.wk-item.is-done b,.wk-item.is-skipped b{color:var(--sf-quiet)}
+.schedule-row.is-past .schedule-content span,.schedule-row.is-past .schedule-content small{color:var(--sf-quiet)}
+.schedule-row.is-past .schedule-content strong{color:var(--sf-muted)}
+.wk-item b.wk-time{color:var(--sf-text)}
+.day-divider{color:var(--sf-accent)}
+.sv-grid details summary{color:var(--sf-accent)}
+
+/* While a dialog is open, toasts move to the bottom left so they never sit over its Save / Cancel buttons (bottom right). */
+body:has(#modalBackdrop:not(.hidden)) .toast-region{right:auto;left:26px}
+@media (max-width:1100px){.toast-region{max-width:min(380px,calc(100vw - 52px))}}
+
+/* Long unbreakable text (a file path) must wrap inside its card instead of widening the page. */
+.page-grid>*,.two-col>*{min-width:0}
+.muted-line,.hint,.card-note,.list-main span{overflow-wrap:anywhere}
+
+/* WCAG 2.5.8: every pointer target at least 24 x 24 px */
+.small-button,.text-button,[data-obj-done],[data-obj-skip]{min-height:24px;min-width:24px}
+#companionSelect,.settings-row select{min-height:28px}
+*:not(.toggle)>input[type=checkbox],*:not(.toggle)>input[type=radio]{width:24px;height:24px;min-width:24px;min-height:24px}

@@ -1,0 +1,24 @@
+/* Decorative companion (cat or dog), fixed in one corner. Never interactive, never announced, hidden over controls (see companion.js). */
+#sfCompanion{position:fixed;right:16px;bottom:var(--sf-companion-bottom,96px);width:128px;height:119px;z-index:50;pointer-events:none;user-select:none;opacity:1;transition:opacity .3s ease}
+#sfCompanion[hidden]{display:none}
+#sfCompanion.is-faded{opacity:.4}
+#sfCompanion.is-hidden{opacity:0}
+#sfCompanion .cmp-pos{width:100%;height:100%}
+#sfCompanion svg{display:block;width:100%;height:100%;overflow:visible}
+/* the cat is drawn facing left, toward the page content, away from the screen edge */
+/* dog: simple idle only */
+#sfCompanion.is-dog{width:76px;height:76px}
+#sfCompanion .cmp-d-body{transform-box:fill-box;transform-origin:50% 100%;animation:cmp-breathe 4.2s ease-in-out infinite}
+#sfCompanion .cmp-d-tail{transform-box:view-box;transform-origin:68px 90px;animation:cmp-wag 3.2s ease-in-out infinite}
+#sfCompanion .cmp-d-eye{transform-box:fill-box;transform-origin:center;animation:cmp-blink 5.5s infinite}
+@keyframes cmp-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
+@keyframes cmp-wag{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-14deg)}82%{transform:rotate(8deg)}88%{transform:rotate(-8deg)}94%{transform:rotate(0)}}
+@keyframes cmp-blink{0%,92%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+#sfCompanion.is-paused *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){#sfCompanion *{animation:none!important;transition:none!important}#sfCompanion{transition:none}}
+@media (forced-colors:active){#sfCompanion{display:none}}
+/* reactions: a small "purr" bubble (decoration, aria-hidden) and a dimmer cat late at night */
+#sfCompanion .cmp-bubble{position:absolute;left:6px;top:-4px;font:600 12px/1 inherit;color:var(--sf-accent);background:var(--sf-surface);border:1px solid var(--sf-line);border-radius:10px;padding:3px 7px;animation:cmp-bubble 3s ease-out forwards}
+@keyframes cmp-bubble{0%{opacity:0;transform:translateY(4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+body.cat-late #sfCompanion svg,body.cat-late .sf-hero .sf-cat{filter:brightness(.78)}
+@media (prefers-reduced-motion:reduce){#sfCompanion .cmp-bubble{animation:none}}

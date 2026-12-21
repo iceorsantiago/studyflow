@@ -1,0 +1,40 @@
+start,end,label,type
+2026-12-11,2026-12-11,Apertura de ficha socioeconómica,special
+2026-12-14,2026-12-23,Completar ficha socioeconómica,special
+2027-01-04,2027-01-08,Validar fichas socioeconómicas,special
+2027-01-04,2027-01-04,Inicio del período 2027SEM01,period
+2027-01-28,2027-02-12,Matrículas ordinarias,special
+2027-02-08,2027-02-09,Feriado: Carnaval / Feriado local,holiday
+2027-02-15,2027-02-15,Inicio de actividades académicas,classes-boundary
+2027-02-15,2027-02-16,Matrículas extraordinarias,special
+2027-02-17,2027-02-17,Matrículas especiales,special
+2027-02-15,2027-02-19,Clases,regular
+2027-02-22,2027-02-26,Clases,regular
+2027-03-01,2027-03-05,Clases,regular
+2027-03-08,2027-03-12,Clases,regular
+2027-03-15,2027-03-19,Clases,regular
+2027-03-22,2027-03-25,Clases,regular
+2027-03-26,2027-03-26,Feriado: Viernes Santo,holiday
+2027-03-29,2027-04-02,Clases,regular
+2027-04-05,2027-04-09,Clases - Evaluación Parcial,special
+2027-04-12,2027-04-13,Clases - Finalización Evaluación Parcial,special
+2027-04-12,2027-04-16,Clases - Entrega de calificaciones del primer parcial,special
+2027-04-19,2027-04-23,Clases,regular
+2027-04-26,2027-04-29,Clases,regular
+2027-04-30,2027-04-30,Feriado: Día del Trabajo,holiday
+2027-04-26,2027-05-07,Proceso de Heteroevaluación Docente,special
+2027-05-03,2027-05-07,Clases,regular
+2027-05-10,2027-05-14,Clases,regular
+2027-05-17,2027-05-21,Clases,regular
+2027-05-24,2027-05-24,Feriado: Día cívico,holiday
+2027-05-25,2027-05-28,Clases,regular
+2027-05-31,2027-06-04,Clases,regular
+2027-06-04,2027-06-04,Último día de clases,classes-boundary
+2027-06-07,2027-06-07,Examen de Inglés,special
+2027-06-08,2027-06-11,Exámenes finales,special
+2027-06-14,2027-06-15,Entrega de calificaciones finales,special
+2027-06-16,2027-06-17,Exámenes de Recuperación,special
+2027-06-18,2027-06-18,Entrega de Calificaciones de Exámenes de Recuperación,special
+2027-06-18,2027-06-18,Fin de actividades académicas,special
+2027-06-25,2027-06-25,Feriado: Feriado provincial,holiday
+2027-06-30,2027-06-30,Fin de período 2027SEM01,period

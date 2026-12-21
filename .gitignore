@@ -1,0 +1,24 @@
+node_modules
+out/
+dist/
+*.log
+
+# personal material that must never be committed
+syllabus/
+.env
+*.env
+llm-key*.bin
+studyflow-data*.json
+
+# downloaded voice engine / models
+voice/
+*.part
+ggml-*.bin
+
+# an older local git directory from an earlier setup
+.git-meta/
+
+# personal setup (subjects, timetable, grades) and notes: never committed
+profiles/
+ACADEMIC_CONTEXT.md
+beta-evidence/

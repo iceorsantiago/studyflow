@@ -1,0 +1,7 @@
+node_modules
+out
+dist
+vendor
+assets
+package-lock.json
+*.md

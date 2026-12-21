@@ -1,0 +1,7 @@
+CLASS TIMETABLE 2027SEM01
+CSC3001 Redes de Computadoras 4 créditos
+Lunes 10:00 - 12:00 Aula A-301
+Jueves 10:00 - 12:00 Aula A-301
+CSC3002 Termodinámica 3 créditos
+Martes 14h00 a 16h00
+Viernes 3:00 pm - 5:00 pm

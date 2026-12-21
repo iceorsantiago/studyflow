@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B0614">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://localhost:11434 http://127.0.0.1:11434; object-src 'none'; base-uri 'none'">
+  <title>StudyFlow</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/logo-laptop.svg">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="companion.css">
+  <link rel="stylesheet" href="hero.css">
+  <link rel="stylesheet" href="a11y.css">
+  <link rel="stylesheet" href="tour.css">
+</head>
+<body>
+  <a class="skip-link" href="#content" id="skipLink">Skip to main content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark"><img src="../../assets/icon.png" alt="StudyFlow" width="38" height="38"></div><div class="brand-copy"><strong>STUDYFLOW</strong><span>your life, in view</span></div><button class="icon-button collapse-button" id="collapseNav" title="Collapse navigation" aria-label="Collapse navigation" aria-expanded="true">‹</button></div>
+      <nav class="nav-scroll" aria-label="Pages">
+        <div class="nav-group"><div class="nav-caption">TODAY</div>
+          <button class="nav-item active" data-page="Home" title="Home" aria-label="Home"><span class="nav-icon" aria-hidden="true">⌂</span><span>Home</span></button>
+          <button class="nav-item" data-page="Your Week" title="Your Week" aria-label="Your Week"><span class="nav-icon" aria-hidden="true">▤</span><span>Your Week</span></button>
+          <button class="nav-item" data-page="Objectives" title="Objectives" aria-label="Objectives"><span class="nav-icon" aria-hidden="true">↻</span><span>Objectives</span></button>
+          <button class="nav-item" data-page="Day Journal" title="Day Journal" aria-label="Day Journal"><span class="nav-icon" aria-hidden="true">✎</span><span>Day Journal</span></button>
+          <button class="nav-item" data-page="Well-being" title="Well-being" aria-label="Well-being"><span class="nav-icon" aria-hidden="true">♡</span><span>Well-being</span></button>
+          <button class="nav-item" data-page="Activity" title="Activity" aria-label="Activity"><span class="nav-icon" aria-hidden="true">◷</span><span>Activity</span></button>
+        </div>
+        <div class="nav-group"><div class="nav-caption">LEARNING</div>
+          <button class="nav-item" data-page="Your Subjects" title="Your Subjects" aria-label="Your Subjects"><span class="nav-icon" aria-hidden="true">◈</span><span>Your Subjects</span></button>
+          <button class="nav-item" data-page="Planner" title="Planner" aria-label="Planner"><span class="nav-icon" aria-hidden="true">▦</span><span>Planner</span></button>
+        </div>
+        <div class="nav-group"><div class="nav-caption">SEMESTER</div>
+          <button class="nav-item" data-page="Semester" title="Semester" aria-label="Semester"><span class="nav-icon" aria-hidden="true">⟲</span><span>Semester</span></button>
+          <button class="nav-item" data-page="Calendar" title="Calendar" aria-label="Calendar"><span class="nav-icon" aria-hidden="true">▨</span><span>Calendar</span></button>
+          <button class="nav-item" data-page="Vacation" title="Vacation" aria-label="Vacation"><span class="nav-icon" aria-hidden="true">☀</span><span>Vacation</span></button>
+        </div>
+        <div class="nav-group"><div class="nav-caption">LOOKING AHEAD</div>
+          <button class="nav-item" data-page="Tasks" title="Tasks" aria-label="Tasks"><span class="nav-icon" aria-hidden="true">☑</span><span>Tasks</span></button>
+          <button class="nav-item" data-page="Priorities" title="Priorities" aria-label="Priorities"><span class="nav-icon" aria-hidden="true">⚑</span><span>Priorities</span></button>
+          <button class="nav-item" data-page="Goals" title="Goals" aria-label="Goals"><span class="nav-icon" aria-hidden="true">★</span><span>Goals</span></button>
+          <button class="nav-item" data-page="Reports" title="Reports" aria-label="Reports"><span class="nav-icon" aria-hidden="true">▥</span><span>Reports</span></button>
+        </div>
+      </nav>
+      <div class="sidebar-bottom"><button class="nav-item" data-page="Help" title="Help" aria-label="Help"><span class="nav-icon" aria-hidden="true">?</span><span>Help</span></button><button class="nav-item" data-page="Settings" title="Settings" aria-label="Settings"><span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span></button><div class="privacy-chip"><span class="privacy-dot"></span><span>Private on this PC</span></div></div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="history-controls"><button class="icon-button" id="backBtn" aria-label="Back">‹</button><button class="icon-button" id="forwardBtn" aria-label="Forward">›</button></div>
+        <div class="topbar-title" id="topbarTitle" aria-live="off"></div>
+        <div class="topbar-actions"><button class="top-mic" id="topMic" data-action="voice-toggle" title="Tell me about your day (Ctrl+Shift+M)" aria-label="Voice: tell me about your day" hidden></button><span class="live-clock" id="liveClock" aria-label="Current time">--:--:--</span><span class="date-pill" id="datePill">--</span><button class="avatar" id="openSettings" title="Settings" aria-label="Settings">A</button></div>
+      </header>
+      <div class="content-scroll" id="content" tabindex="0" role="region" aria-label="Page content"></div>
+    </main>
+
+    <aside class="context-panel" id="contextPanel" aria-hidden="true">
+      <div class="context-head"><div><div class="eyebrow">YOUR CONTEXT</div><h3 id="contextTitle">Select an item</h3></div><button class="icon-button" id="closeContext" title="Close panel" aria-label="Close panel">×</button></div>
+      <div id="contextBody" class="context-body"><div class="empty-context"><span>◈</span><p>Choose a subject, session, or task to see its details here.</p></div></div>
+      <button class="outline-button pin-button" id="pinContext">⌑ <span>Pin panel open</span></button>
+    </aside>
+  </div>
+
+  <footer class="activity-bar" id="activityBar"></footer>
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <div class="modal-backdrop hidden" id="modalBackdrop"><section class="modal" id="modal" aria-labelledby="modalTitle"></section></div>
+  <script src="core.js"></script>
+  <script src="wellbeing.js"></script>
+  <script src="lifecycle.js"></script>
+  <script src="calendar.js"></script>
+  <script src="schedule.js"></script>
+  <script src="priority.js"></script>
+  <script src="context.js"></script>
+  <script src="vacation.js"></script>
+  <script src="modules.js"></script>
+  <script src="brand.js"></script>
+  <script src="cat-rig.js"></script>
+  <script src="cat-art.js"></script>
+  <script src="cat-driver.js"></script>
+  <script src="companion.js"></script>
+  <script src="hero.js"></script>
+  <script src="tour.js"></script>
+  <script src="app.js"></script>
+  <script src="pages.js"></script>
+  <script src="objectives.js"></script>
+  <script src="vacation-page.js"></script>
+  <script src="objectives-page.js"></script>
+  <script src="taskops.js"></script>
+  <script src="tasks-page.js"></script>
+  <script src="priorities-page.js"></script>
+  <script src="schedule-page.js"></script>
+  <script src="hwpanel.js"></script>
+  <script src="a11y.js"></script>
+</body>
+</html>

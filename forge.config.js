@@ -1,0 +1,81 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { FusesPlugin } = require('@electron-forge/plugin-fuses');
+const { FuseV1Options, FuseVersion } = require('@electron/fuses');
+const icon = path.join(__dirname, 'assets', 'icon');
+
+module.exports = {
+  packagerConfig: {
+    name: 'StudyFlow',
+    executableName: 'studyflow',
+    icon,
+    asar: true,
+    // Keep personal material, scratch output, tests and repo internals out of the package.
+    ignore: [
+      /^\/\.git/,
+      /^\/\.env/,
+      /^\/(output|tmp|syllabus|out|test)(\/|$)/,
+      /^\/assets\/(options|options-sheet\.png|gen-options\.cjs|make-icons\.cjs)/,
+      /^\/StudyFlow-Complete-User-Guide\.pdf$/,
+      /^\/[^/]+\.(sh|md)$/,
+      // personal setup files and QA material never ship
+      /^\/(profiles|qa-evidence|\.wip|vendor|scripts|\.github)(\/|$)/,
+      /^\/(FIX_PROMPT\.json|QA_AUDIT\.md)$/
+    ]
+  },
+  // Electron fuses, flipped in the packaged binary: no running it as plain Node, no NODE_OPTIONS or --inspect,
+  // cookies encrypted, and the app is only loaded from its (integrity-checked where supported) app.asar.
+  plugins: [
+    new FusesPlugin({
+      version: FuseVersion.V1,
+      [FuseV1Options.RunAsNode]: false,
+      [FuseV1Options.EnableCookieEncryption]: true,
+      [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+      [FuseV1Options.EnableNodeCliInspectArguments]: false,
+      [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+      [FuseV1Options.OnlyLoadAppFromAsar]: true
+    })
+  ],
+  hooks: {
+    // The Electron download leaves many files world-writable (0666/0777). Remove group/other write before any
+    // maker packs them, so an installed copy cannot be modified by other local users. Keeps setuid bits as they are.
+    postPackage: async (_config, result) => {
+      const strip = (p) => {
+        const st = fs.lstatSync(p);
+        if (st.isSymbolicLink()) return;
+        if (st.isDirectory()) for (const name of fs.readdirSync(p)) strip(path.join(p, name));
+        fs.chmodSync(p, st.mode & ~0o022 & 0o7777);
+      };
+      if (process.platform !== 'win32') for (const dir of result.outputPaths) strip(dir);
+    }
+  },
+  // Makers per platform. Windows makers need a Windows host (or Wine + Mono); .deb needs dpkg and fakeroot (the one supported .deb path: `npm run make:deb`).
+  // None of them needs administrator rights to run; Squirrel installs per user.
+  makers: [
+    { name: '@electron-forge/maker-zip', platforms: ['linux', 'win32'] },
+    {
+      name: '@electron-forge/maker-squirrel',
+      platforms: ['win32'],
+      // name + exe decide the Squirrel AppUserModelID (com.squirrel.StudyFlow.studyflow, set in main.cjs) and the per-user
+      // install folder %LOCALAPPDATA%\StudyFlow. Install/uninstall events are handled in src/main/squirrel.cjs; uninstall
+      // removes only the app and its shortcuts, never %APPDATA%\studyflow or %LOCALAPPDATA%\studyflow (the user's data).
+      config: { name: 'StudyFlow', exe: 'studyflow.exe', setupExe: 'StudyFlow-Setup.exe', setupIcon: path.join(__dirname, 'assets', 'icon.ico'), noMsi: true }
+    },
+    {
+      name: '@electron-forge/maker-deb',
+      platforms: ['linux'],
+      config: {
+        options: {
+          name: 'studyflow',
+          productName: 'StudyFlow',
+          bin: 'studyflow',
+          genericName: 'Study planner',
+          categories: ['Education', 'Office'],
+          icon: path.join(__dirname, 'assets', 'icon.png'),
+          maintainer: 'StudyFlow contributors',
+          section: 'education'
+        }
+      }
+    }
+  ]
+};

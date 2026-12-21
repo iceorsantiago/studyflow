@@ -1,0 +1,9 @@
+Código;Asignatura;Créditos;Docente;Día;Hora;Aula;Tipo;Paralelo
+CSC2001;Cálculo Vectorial;4;Dra. Ana Ejemplo;Lunes y Miércoles;08:00 - 10:00;A-201;Teoría;TE11
+CSC2001;Cálculo Vectorial;4;Dra. Ana Ejemplo;Viernes;08:00 - 09:00;A-201;Teoría;TE11
+CSC2002;Sistemas Digitales;3;Ing. Luis Muestra;Martes;10:00 - 12:00;B-105;Teoría;TE12
+CSC2002;Sistemas Digitales;3;Ing. Luis Muestra;Jueves;14:00 - 16:00;Lab. Electrónica;Laboratorio;LA12
+CSC2003;Historia de la Ciencia;2;Lic. Rosa Modelo;Miércoles;09:00 - 11:00;C-010;Teoría;TE13
+CSC2003;Historia de la Ciencia;2;Lic. Rosa Modelo;Miércoles;09:00 - 11:00;C-010;Teoría;TE13
+CSC2004;Programación Móvil;4;Msc. Iván Prueba;Sábado;08:00 - 10:00;B-110;Teoría;TE14
+;;;;;;;;
