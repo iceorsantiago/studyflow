@@ -19,7 +19,7 @@
 - **Local-first Electron app**: sandboxed renderer, a validated preload bridge, API keys sealed by the system keyring, optional encryption of the data file, daily snapshots and a recovery screen
 - **Privacy enforced in code**: cloud AI (Claude, Gemini) is refused by the main process until the user consents; private reflections go only to the local Ollama model
 - **463 unit tests** run headless with mock HTTP servers for every AI provider; ESLint clean; licence check over everything that ships
-- **CI/CD**: tests and lint on every push; `npm audit` and gitleaks on a weekly schedule; a Windows and Linux build matrix that uploads installers; a manual release workflow that drafts a release with SHA256 sums and a CycloneDX SBOM
+- **CI/CD**: tests, lint, `npm audit` and gitleaks on every push (security checks also weekly); a Windows and Linux build matrix that uploads installers; a manual release workflow that drafts a release with SHA256 sums and a CycloneDX SBOM
 - **Packaging**: Debian `.deb` (Electron Forge), a per-user `install.sh`, and a `doctor.sh` health check
 
 Screenshots use the app's built-in synthetic sample profile ([DEMO_MODE.md](DEMO_MODE.md)); no real data.
