@@ -15,7 +15,10 @@ module.exports = {
       /^\/\.git/,
       /^\/\.env/,
       /^\/(output|tmp|syllabus|out|test)(\/|$)/,
-      /^\/assets\/(options|options-sheet\.png|gen-options\.cjs|make-icons\.cjs)/,
+      /^\/assets\/(options|options-sheet\.png|gen-options\.cjs|make-icons\.cjs|make-brand\.cjs|screenshots)/,
+      // build and lint configuration, packaging templates and docs are not part of the app
+      /^\/(\.prettierrc\.json|\.prettierignore|eslint\.config\.js|forge\.config\.js)$/,
+      /^\/(packaging|docs)(\/|$)/,
       /^\/StudyFlow-Complete-User-Guide\.pdf$/,
       /^\/[^/]+\.(sh|md)$/,
       // personal setup files and QA material never ship

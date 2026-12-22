@@ -22,3 +22,13 @@ test('postPackage strips group/other write, keeps exec and setuid bits, skips sy
   assert.equal(mode(outside), 0o666, 'a symlink target outside the package is not touched');
   for (const p of [root, f666, f777, sub]) assert.equal(mode(p) & 0o022, 0, `${p} has no group/other write`);
 });
+
+test('packager ignore list keeps dev files out of app.asar and keeps the app files', () => {
+  const ignored = (p) => forge.packagerConfig.ignore.some((re) => re.test(p));
+  for (const p of ['/.prettierrc.json', '/.prettierignore', '/eslint.config.js', '/forge.config.js', '/assets/make-brand.cjs', '/assets/make-icons.cjs', '/assets/screenshots/home.png', '/packaging/studyflow.desktop', '/docs/demo.gif', '/scripts/record-demo.mjs', '/test/e2e/smoke.mjs', '/README.md', '/install.sh', '/.github/workflows/ci.yml', '/.env.example', '/.gitleaks.toml']) {
+    assert.ok(ignored(p), `${p} is packaged`);
+  }
+  for (const p of ['/package.json', '/LICENSE', '/THIRD_PARTY_NOTICES.txt', '/src/main/main.cjs', '/src/renderer/index.html', '/assets/icon.png', '/assets/tray-22.png', '/assets/logo.svg', '/calendars/sample-academic-calendar.csv', '/node_modules/jszip/package.json']) {
+    assert.ok(!ignored(p), `${p} is left out`);
+  }
+});
