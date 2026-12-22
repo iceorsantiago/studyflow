@@ -48,7 +48,7 @@ Before pressing Publish, on a machine that is not the build machine if possible:
 
 - [ ] Every attached file is expected: only the `.deb`, `.zip`, `.exe`, `.nupkg` (as built), `SHA256SUMS.txt`, `studyflow-sbom.cdx.json` and, if used, signatures. Nothing else.
 - [ ] `sha256sum -c SHA256SUMS.txt` passes on the downloaded files.
-- [ ] `dpkg-deb -c` of the `.deb`: no `.env`, keys, data files, logs, notes, test files or home-directory paths; `chrome-sandbox` mode is the only setuid file; no world-writable files. `dpkg-deb -I` shows the right version, maintainer ("StudyFlow contributors") and dependencies.
+- [ ] `dpkg-deb -c` of the `.deb`: no `.env`, keys, data files, logs, notes, test files or home-directory paths; `chrome-sandbox` mode is the only setuid file; no world-writable files. `dpkg-deb -I` shows the right version, maintainer (`iceorsantiago <icepurpsanti@outlook.com>`) and dependencies.
 - [ ] `npx @electron/asar list <app.asar>`: only `src/`, `assets/`, `calendars/`, `package.json`, `LICENSE`, `THIRD_PARTY_NOTICES.txt` and production `node_modules`. No `test/`, `qa-evidence/`, `profiles/`, `output/`, `tmp/`, `.github/`, scripts or documents of the working folder.
 - [ ] Search the unpacked package for your user name, home path and e-mail (`grep -ril`); expect nothing.
 - [ ] Install the `.deb` in a clean virtual machine or container (not your own account), start it, create a profile, quit. Confirm the empty first-run profile, no network traffic at start, and About shows the new version. This is the check that has not been done for any build so far.

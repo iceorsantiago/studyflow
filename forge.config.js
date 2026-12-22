@@ -72,8 +72,16 @@ module.exports = {
           genericName: 'Study planner',
           categories: ['Education', 'Office'],
           icon: path.join(__dirname, 'assets', 'icon.png'),
-          maintainer: 'StudyFlow contributors',
-          section: 'education'
+          description: 'Private, local-first study and time tracker',
+          productDescription:
+            'StudyFlow tracks study time, timetable, deadlines, grades and goals on this computer. ' +
+            'A spoken or typed note about your day becomes records you review before they are saved. ' +
+            'Data stays in ~/.local/share/studyflow; cloud AI is used only after you turn it on.',
+          maintainer: 'iceorsantiago <icepurpsanti@outlook.com>',
+          homepage: 'https://github.com/iceorsantiago/studyflow',
+          section: 'education',
+          // The app sets its window class to "studyflow" (main.cjs); the default template uses productName ("StudyFlow").
+          desktopTemplate: path.join(__dirname, 'packaging', 'studyflow.desktop')
         }
       }
     }
