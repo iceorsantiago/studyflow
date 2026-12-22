@@ -40,6 +40,12 @@ module.exports = {
     })
   ],
   hooks: {
+    // The AppImage maker needs the pinned type2 runtime on disk (downloaded once and checksum-verified, into out/).
+    preMake: async () => {
+      if (process.platform !== 'linux') return;
+      const run = require('node:child_process').spawnSync('bash', [path.join(__dirname, 'scripts', 'fetch-appimage-runtime.sh')], { stdio: 'inherit' });
+      if (run.status !== 0) throw new Error('Could not fetch the AppImage runtime (scripts/fetch-appimage-runtime.sh)');
+    },
     // The Electron download leaves many files world-writable (0666/0777). Remove group/other write before any
     // maker packs them, so an installed copy cannot be modified by other local users. Keeps setuid bits as they are.
     postPackage: async (_config, result) => {
@@ -52,7 +58,7 @@ module.exports = {
       if (process.platform !== 'win32') for (const dir of result.outputPaths) strip(dir);
     }
   },
-  // Makers per platform. Windows makers need a Windows host (or Wine + Mono); .deb needs dpkg and fakeroot (the one supported .deb path: `npm run make:deb`).
+  // Makers per platform. Windows makers need a Windows host (or Wine + Mono); .deb needs dpkg and fakeroot; AppImage needs mksquashfs.
   // None of them needs administrator rights to run; Squirrel installs per user.
   makers: [
     { name: '@electron-forge/maker-zip', platforms: ['linux', 'win32'] },
@@ -85,6 +91,26 @@ module.exports = {
           section: 'education',
           // The app sets its window class to "studyflow" (main.cjs); the default template uses productName ("StudyFlow").
           desktopTemplate: path.join(__dirname, 'packaging', 'studyflow.desktop')
+        }
+      }
+    },
+    {
+      // Community maker (Forge has no official AppImage maker), pinned exactly in package.json. It plugs into this
+      // config, so fuses, asar and the ignore list apply unchanged. The type2 runtime is pinned and checksum-verified
+      // by scripts/fetch-appimage-runtime.sh, which the preMake hook runs on Linux. Needs mksquashfs (squashfs-tools).
+      // Same binary name and app ID as the .deb, so the data folders (~/.local/share/studyflow) are shared.
+      name: '@reforged/maker-appimage',
+      platforms: ['linux'],
+      config: {
+        options: {
+          name: 'studyflow',
+          bin: 'studyflow',
+          productName: 'StudyFlow',
+          genericName: 'Study planner',
+          categories: ['Education', 'Office'],
+          icon: path.join(__dirname, 'assets', 'icon.png'),
+          desktopFile: path.join(__dirname, 'packaging', 'studyflow.desktop'),
+          runtime: path.join(__dirname, 'out', 'appimage-runtime', 'runtime-x86_64')
         }
       }
     }

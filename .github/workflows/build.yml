@@ -17,7 +17,7 @@ jobs:
       - run: npm ci
       - name: Tools for the .deb maker
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot dpkg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fakeroot dpkg squashfs-tools
       - name: Unit tests (Linux; several tests assume XDG paths and POSIX permissions)
         if: runner.os == 'Linux'
         run: npm test
