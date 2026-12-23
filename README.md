@@ -6,7 +6,13 @@
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
+![Demo with made-up sample data: a typed note ("This morning I studied Sample Course A from 9 to 11, and I have a Sample Course B quiz on Thursday at 10") is read by the local AI, reviewed and registered; the quiz moves to Thursday 10:00 in Your Week, then a subject page shows the grade against the pass mark](docs/demo.gif)
+
+<details><summary>Home screen (sample data)</summary>
+
 ![StudyFlow home screen with sample data](assets/screenshots/home.png)
+
+</details>
 
 <details><summary>Your Week (sample data)</summary>
 
@@ -22,7 +28,7 @@
 - **CI/CD**: tests, lint, `npm audit` and gitleaks on every push (security checks also weekly); a Windows and Linux build matrix that uploads installers; a manual release workflow that drafts a release with SHA256 sums and a CycloneDX SBOM
 - **Packaging**: Debian `.deb` (Electron Forge), a per-user `install.sh`, and a `doctor.sh` health check
 
-Screenshots use the app's built-in synthetic sample profile ([DEMO_MODE.md](DEMO_MODE.md)); no real data.
+Screenshots and the demo use the app's synthetic sample profile ([DEMO_MODE.md](DEMO_MODE.md)); no real data. The demo was recorded with `node scripts/record-demo.mjs` (local Ollama, `qwen2.5:7b`; the model's thinking time is cut).
 
 A local-first study and time command center for students (Linux desktop): track your time honestly, see your timetable, deadlines, grades and goals in one place, and turn a spoken or typed paragraph about your day into reviewed records.
 
