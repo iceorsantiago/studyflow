@@ -27,7 +27,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md). Short version: `src/main/*.cjs` is the N
 |---|---|
 | `npm test` | `node --test "test/unit/*.test.cjs"`; no Electron, no network (mock HTTP servers stand in for Ollama, Gemini, Claude) |
 | `npm run lint` | ESLint (flat config in `eslint.config.js`) over the whole repository; expected to print nothing |
-| `./test.sh e2e` / `npm run test:e2e` | launches the real app in a temporary HOME and drives it over the DevTools protocol. It opens a window: run it from a desktop session (or under `xvfb-run`, which `./test.sh e2e` uses when there is no display). Chromium's headless mode does not start Electron 45 here. `SF_E2E_KEYRING=1` also exercises the real keyring |
+| `./test.sh e2e` / `npm run test:e2e` | launches the real app in a temporary HOME and drives it over the DevTools protocol. It opens a window: run it from a desktop session (or under `xvfb-run`, which `./test.sh e2e` uses when there is no display). `SF_E2E_HEADLESS=1` hides the window, but GTK still needs the display and D-Bus session; CI runs it under `xvfb-run`. `SF_E2E_KEYRING=1` also exercises the real keyring |
 | `./test.sh live` | real inference against your local Ollama; slow, optional |
 | `npm run licenses` | licence check of shipped dependencies |
 | `npm run notices` | regenerate `THIRD_PARTY_NOTICES.txt` (commit the result when dependencies change) |

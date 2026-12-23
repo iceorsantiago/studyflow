@@ -20,13 +20,42 @@
 
 </details>
 
+## Download and install
+
+Linux x64. Get the files from the [latest release](https://github.com/iceorsantiago/studyflow/releases/latest) and check them first (the packages are not signed):
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+**Debian, Ubuntu and derivatives (.deb)**, system-wide:
+
+```bash
+sudo apt install ./studyflow_0.1.0_amd64.deb   # installs to /usr/lib/studyflow and adds StudyFlow to the app menu
+studyflow
+sudo apt remove studyflow                      # uninstall; your data in ~/.local/share/studyflow is kept
+```
+
+**Any distribution (AppImage)**, no install:
+
+```bash
+chmod +x StudyFlow-0.1.0-x64.AppImage
+./StudyFlow-0.1.0-x64.AppImage
+```
+
+- It needs FUSE 2 (`libfuse2`, called `libfuse2t64` on Ubuntu 24.04). Without it, run it with `--appimage-extract-and-run`.
+- Electron's sandbox needs unprivileged user namespaces in an AppImage (there is no setuid `chrome-sandbox`). Debian allows them (checked on Debian 13). Ubuntu 23.10 and newer restrict them through AppArmor, which usually stops Electron AppImages from starting (not tested here): prefer the `.deb` there, or start the AppImage with `--no-sandbox`, which turns the sandbox off.
+- It does not add a menu entry by itself. Delete the file to remove it.
+
+The `.deb`, the AppImage and `./install.sh` all use the same data folders, so you can switch between them. Updating: install the newer `.deb` or use the newer AppImage; data is upgraded in place after a snapshot. Building from source is described [below](#build-from-source).
+
 **Engineering highlights**
 
 - **Local-first Electron app**: sandboxed renderer, a validated preload bridge, API keys sealed by the system keyring, optional encryption of the data file, daily snapshots and a recovery screen
 - **Privacy enforced in code**: cloud AI (Claude, Gemini) is refused by the main process until the user consents; private reflections go only to the local Ollama model
-- **463 unit tests** run headless with mock HTTP servers for every AI provider; ESLint clean; licence check over everything that ships
-- **CI/CD**: tests, lint, `npm audit` and gitleaks on every push (security checks also weekly); a Windows and Linux build matrix that uploads installers; a manual release workflow that drafts a release with SHA256 sums and a CycloneDX SBOM
-- **Packaging**: Debian `.deb` (Electron Forge), a per-user `install.sh`, and a `doctor.sh` health check
+- **464 unit tests** run headless with mock HTTP servers for every AI provider, and a 99-check end-to-end smoke test drives the real app under Xvfb; ESLint clean; licence check over everything that ships
+- **CI/CD**: tests, lint, `npm audit` and gitleaks on every push (security checks also weekly), actions pinned by commit SHA; a Windows and Linux build matrix; a `v*` tag builds the Linux packages and drafts a release with SHA-256 sums and a CycloneDX SBOM
+- **Packaging**: Debian `.deb` and AppImage (Electron Forge, pinned AppImage runtime), a per-user `install.sh`, and a `doctor.sh` health check
 
 Screenshots and the demo use the app's synthetic sample profile ([DEMO_MODE.md](DEMO_MODE.md)); no real data. The demo was recorded with `node scripts/record-demo.mjs` (local Ollama, `qwen2.5:7b`; the model's thinking time is cut).
 
@@ -36,23 +65,16 @@ Version 0.1.0 (package.json) · Linux x64 supported, Windows experimental · lic
 
 > **Status.** Pre-release and unsigned. New profiles start with no subjects, classes or goals and with the Academic, Tasks and calendar, and Well-being modules on; you set up your own on first run, or import a setup file (Settings > Your setup). See [Status and known limitations](#status-and-known-limitations) below.
 
-## Install
+## Build from source
 
-From a release package (system-wide, needs sudo; no release has been published yet, build it yourself as below):
-
-```bash
-sudo apt install ./studyflow_0.1.0_amd64.deb   # installs to /usr/lib/studyflow, adds the launcher
-studyflow
-```
-
-From the source (per user, no sudo):
+Per user, no sudo (Node 22 or newer):
 
 ```bash
 ./install.sh        # npm ci, unit tests, package, install to ~/.local; adds it to the app launcher
 studyflow     # or open "StudyFlow" from the launcher
 ```
 
-Build the package yourself: `npm ci && npm run make:deb` (Electron Forge maker-deb; writes `out/make/deb/x64/studyflow_<version>_amd64.deb`; needs `dpkg` and `fakeroot`).
+Build the packages yourself: `npm ci && npm run make` writes the `.deb`, AppImage and zip under `out/make/` (needs `dpkg`, `fakeroot` and `squashfs-tools`; the AppImage runtime is downloaded once at a pinned version and checked). `npm run make:deb` and `npm run make:appimage` build one of them.
 
 ### Windows (experimental, untested)
 
@@ -158,10 +180,10 @@ If the data file cannot be read (damaged, from a newer version, or encrypted wit
 
 ## Status and known limitations
 
-- **No Windows build has been made or tested.** The Forge config and CI define one; it has not been run on a Windows machine ([INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)).
-- **Packages are unsigned** (no signature or publisher identity; Windows SmartScreen would warn). No release has been published.
-- **The `.deb` is built with Forge's maker-deb, which needs `fakeroot`.** It must be rebuilt with `fakeroot` installed and inspected before any release; the permission fix in `forge.config.js` has not been confirmed on a fresh rebuild.
-- **The end-to-end suite needs a visible window and a keyring** (`./test.sh e2e`); it cannot run headless or in CI as configured. The unit tests (`npm test`, about 340 of them) run headless on any machine with Node 22+; the end-to-end run needs a desktop session.
+- **Windows is untested.** CI builds a Windows package on every push, but it has never been run on a Windows machine and releases are Linux-only ([INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)).
+- **Packages are unsigned** (no signature or publisher identity); only the SHA-256 checksums in each release vouch for them. Releases are drafted by CI and published by hand.
+- **Package testing so far**: the 0.1.0 `.deb` was installed, started and removed in a clean Debian 13 container (no group/other-writable files, only `chrome-sandbox` setuid, data kept on removal), and the AppImage was started in that container and on a Debian 13 Wayland desktop. The `.deb` has not been installed on a real desktop, and neither package has been tried on Ubuntu or Fedora.
+- **The end-to-end suite needs a display**: CI runs it under Xvfb, and `./test.sh e2e` uses your desktop session or `xvfb-run`. The real keyring is only exercised with `SF_E2E_KEYRING=1`. The unit tests (`npm test`) run headless on any machine with Node 22+.
 - **Accessibility** is improved but not audited with a screen reader; the in-app text size goes up to 200%.
 - `npm run lint` reports no errors or warnings. `npm run format` (Prettier) is not enforced and would rewrite most files.
 - No external security audit; no network capture has been taken ([PRIVACY_REVIEW.md](PRIVACY_REVIEW.md)).

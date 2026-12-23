@@ -1,6 +1,6 @@
 # Installing on Linux
 
-Supported: Linux x86_64. Developed and tested on Debian 13 with a Wayland session. Other distributions and desktops are untested. No release package has been published yet, so you build from source.
+Supported: Linux x86_64. Developed and tested on Debian 13 with a Wayland session. Other distributions and desktops are untested. Release packages (`.deb`, AppImage, zip) are on the [releases page](https://github.com/iceorsantiago/studyflow/releases); the README's [Download and install](README.md#download-and-install) section covers them. This document covers building from source.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ Supported: Linux x86_64. Developed and tested on Debian 13 with a Wayland sessio
 | `cmake` and a C++ compiler | only for building the local voice engine (once). Optional. |
 | PipeWire or PulseAudio, a microphone | voice typing. Optional. |
 | Ollama | local AI. Optional but the default provider. Install from ollama.com or your package manager. |
-| `dpkg`, `fakeroot` | only to build the `.deb` yourself. |
+| `dpkg`, `fakeroot`, `squashfs-tools` | only to build the `.deb` and AppImage yourself. |
 
 The `.deb` built by Forge's maker-deb (`npm run make:deb`) depends on: libgtk-3-0, libnotify4, libnss3, xdg-utils, libatspi2.0-0, libdrm2, libgbm1, libxcb-dri3-0, libsecret-1-0 and a trash helper; recommends an audio library; suggests gnome-keyring.
 
@@ -32,7 +32,7 @@ npm ci && npm run make:deb      # out/make/deb/x64/studyflow_<version>_amd64.deb
 sudo apt install ./out/make/deb/x64/studyflow_0.1.0_amd64.deb
 ```
 
-Installs to `/usr/lib/studyflow` with a `/usr/bin/studyflow` link (the Forge default). The package is unsigned. This document did not rebuild it.
+Installs to `/usr/lib/studyflow` with a `/usr/bin/studyflow` link (the Forge default). The package is unsigned. `npm run make` also builds the AppImage (needs `squashfs-tools`) and the zip.
 
 ## First run and optional setup
 
