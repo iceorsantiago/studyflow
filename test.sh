@@ -3,7 +3,7 @@
 #   ./test.sh            unit tests + end-to-end smoke test
 #   ./test.sh unit       unit tests only (no Electron, about 3 s)
 #   ./test.sh e2e        smoke test only (opens a window on your desktop, or runs under xvfb-run without a display);
-#                        SF_E2E_HEADLESS=1 tries Chromium's headless Ozone backend (does not work with Electron 45 here: GTK aborts),
+#                        SF_E2E_HEADLESS=1 uses Chromium's headless Ozone backend (no window; still needs a display session for GTK),
 #                        SF_E2E_KEYRING=1 to also exercise the real keyring
 #   ./test.sh live       live checks with your local Ollama: the model itself, then the whole
 #                        speak -> review -> schedule flow through the real UI, then the in-app
@@ -14,7 +14,7 @@ cd "$(dirname "$0")"
 
 unit() { node --test "test/unit/*.test.cjs"; }
 # The smoke test needs a display: Electron's GTK layer aborts without one, even with Chromium's headless Ozone backend
-# (SF_E2E_HEADLESS=1 is kept for machines where that works). With no display it runs under xvfb-run when that is installed.
+# (SF_E2E_HEADLESS=1 hides the window inside a desktop session). With no display it runs under xvfb-run when that is installed.
 e2e() {
   if [[ -z "${SF_E2E_HEADLESS:-}" && -z "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]]; then
     command -v xvfb-run >/dev/null || { echo "No display and no xvfb-run: run this from a desktop session (or install xvfb)." >&2; return 1; }
