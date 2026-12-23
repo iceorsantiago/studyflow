@@ -3,9 +3,9 @@
 // engine), autostart, persistence across restarts, single-instance and recovery from a damaged data file.
 //
 //   node test/e2e/smoke.mjs                 visible window on the current Wayland/X11 session
-//   SF_E2E_HEADLESS=1 node test/e2e/smoke.mjs   Chromium's headless Ozone backend: no visible window. GTK still needs a display
-//                                       connection, so this works inside a desktop session (99/99 on Debian 13 + Electron 45,
-//                                       2026-12-22) but aborts with no display ("Can't create a GtkStyleContext"). Use xvfb-run there (CI does).
+//   SF_E2E_HEADLESS=1 node test/e2e/smoke.mjs   Chromium's headless Ozone backend: no visible window. GTK still needs the desktop
+//                                       session (display and D-Bus session bus), so this works inside one (99/99 on Debian 13 +
+//                                       Electron 45, 2026-12-22) but aborts without it ("Can't create a GtkStyleContext"). Use xvfb-run there (CI does).
 //   SF_E2E_KEYRING=1 ...                   also saves and removes a fake key in the real keyring
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
