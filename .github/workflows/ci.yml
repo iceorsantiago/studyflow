@@ -1,5 +1,5 @@
 # Unit tests, lint, a production-dependency audit and a licence check on every push and pull request.
-# The end-to-end suite needs a display and a keyring; run it locally with ./test.sh e2e.
+# The end-to-end smoke test runs under Xvfb with mock AI servers and no keyring (SF_E2E_KEYRING is not set).
 name: ci
 on: [push, pull_request]
 permissions:
@@ -8,11 +8,17 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: End-to-end smoke test (Xvfb)
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xauth
+          # Ubuntu 24.04 blocks unprivileged user namespaces, which Electron's sandbox needs when chrome-sandbox is not setuid.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a node test/e2e/smoke.mjs
       - name: Licences of everything that ships
         run: node scripts/check-licenses.cjs

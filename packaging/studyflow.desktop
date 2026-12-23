@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=StudyFlow
+GenericName=Study planner
+Comment=A private, local-first study and time tracker
+Exec=studyflow %U
+Icon=studyflow
+Terminal=false
+Categories=Education;Office;
+Keywords=study;timer;planner;deadlines;timetable;
+StartupWMClass=studyflow
+StartupNotify=true

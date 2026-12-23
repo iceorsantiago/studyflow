@@ -1,10 +1,20 @@
 # Changelog
 
+All notable changes to StudyFlow are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html); while the major number is 0, a minor version may change behaviour or the data format (always with a migration), and a patch version only fixes things.
+
 Version numbers start at 0.1.0, the first public version. Sections titled "Imported baseline" describe earlier work that this project started from; they were never released under any version number here. Data-format numbers are separate from app versions and are unchanged.
 
-## 0.1.0 (unreleased)
+## [Unreleased]
 
-The first public version of StudyFlow (Linux x64, MIT licence). Nothing has been published yet and the packages are unsigned. Everything below this section is the imported baseline: history of the code this project started from, before it had its own version numbers.
+## [0.1.0] - 2026-12-22
+
+The first public version of StudyFlow (Linux x64, MIT licence). The packages are not signed; check them against `SHA256SUMS.txt`. Everything below this section is the imported baseline: history of the code this project started from, before it had its own version numbers.
+
+### Packaging and release
+- **Downloads**: a Debian package (`studyflow_0.1.0_amd64.deb`), an AppImage and a zip for Linux x64, with SHA-256 checksums and an SBOM. All of them keep your data in `~/.local/share/studyflow`.
+- The menu entry now matches the app window (`StartupWMClass=studyflow`), so docks show the right icon; the package names its maintainer and has a proper description.
+- The packaged app no longer carries build and lint configuration files or the README screenshots.
+- A pushed version tag builds the packages, runs the unit and end-to-end tests and drafts a GitHub release; the end-to-end test also runs on every push.
 
 ### Parity and beta fixes (this round)
 - **A fresh profile now shows the useful parts**: Academic, Tasks and calendar, and Well-being are on by default, so Your Subjects, Planner, Semester, Priorities, Vacation, Tasks, Your Week, Calendar and Well-being are in the sidebar after setup. Fitness, Career and Technical learning stay off but are offered in the setup's Modules step (the three defaults are pre-ticked and can be unticked). A profile that never chose modules and had everything off gets the defaults once; a profile that chose keeps its choice.
@@ -60,7 +70,7 @@ The first public version of StudyFlow (Linux x64, MIT licence). Nothing has been
 
 ### For people who build or contribute
 - Developer, privacy, security, encryption, network, data-processing, backup, AI and installation documents written from the code; a release procedure; Code of Conduct, issue and pull request templates.
-- Checks on every push: lint, unit tests, a dependency audit, a licence check, a secret scan, and a Linux and Windows build; a manual release workflow makes a draft release with checksums and an SBOM. None of these workflows has run on GitHub yet; the Windows build has never run.
+- Checks on every push: lint, unit tests, a dependency audit, a licence check, a secret scan, and a Linux and Windows build; a manual release workflow makes a draft release with checksums and an SBOM. The Windows package is built by CI but has never been tested on Windows.
 - Test data is made up and region-neutral; no personal data remains in the code or documents.
 
 ## Imported baseline, latest work: semesters, calendar, vacation
@@ -171,3 +181,6 @@ The work that fixes an internal QA audit of the first prototype and the bugs fou
 
 ## Imported baseline: first prototype
 - First Linux version.
+
+[Unreleased]: https://github.com/iceorsantiago/studyflow/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/iceorsantiago/studyflow/releases/tag/v0.1.0
