@@ -1,0 +1,131 @@
+// Windows install smoke test (CI on windows-2022; it installs and uninstalls for the current user, so only run it on a
+// throwaway Windows machine). Needs the Squirrel installer from `npm run make` in out/make.
+//   1. StudyFlow-Setup.exe --silent installs to %LOCALAPPDATA%\StudyFlow and creates the shortcuts
+//   2. the installed app starts with an isolated data folder (SF_DATA_DIR, SF_PROFILE_DIR), stays up for 15 s and
+//      writes its data file; "start at sign-in" adds and removes its HKCU Run value (driven over the DevTools protocol)
+//   3. Update.exe --uninstall removes the app folder, the shortcuts and the Run value, and leaves every data folder alone
+// Only processes this script started are stopped: the instance Squirrel opens after installing (a child of the
+// installer this script ran) and the one it launches itself, each by its own process id.
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+if (process.platform !== 'win32') { console.error('windows-install.mjs runs on Windows only'); process.exit(2); }
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const LOCAL = process.env.LOCALAPPDATA, ROAMING = process.env.APPDATA;
+const INSTALL = path.join(LOCAL, 'StudyFlow');
+const APP_EXE = path.join(INSTALL, `app-${VERSION}`, 'studyflow.exe');
+const UPDATE_EXE = path.join(INSTALL, 'Update.exe');
+const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-win-smoke-'));
+const DATA_DIR = path.join(WORK, 'data'), PROFILE_DIR = path.join(WORK, 'profile');
+const DATA_FILE = path.join(DATA_DIR, 'studyflow-data.json');
+
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); return !!ok; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const waitFor = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch {} await sleep(500); } return false; };
+const ps = (command) => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { encoding: 'utf8', windowsHide: true }).trim();
+/** studyflow.exe processes as [{ pid, path }]. */
+const studyflowProcesses = () => {
+  const out = ps("Get-CimInstance Win32_Process -Filter \"Name = 'studyflow.exe'\" | ForEach-Object { \"$($_.ProcessId)|$($_.ExecutablePath)\" }");
+  return out ? out.split(/\r?\n/).map((l) => { const [pid, p] = l.split('|'); return { pid: Number(pid), path: p || '' }; }) : [];
+};
+const stopPid = (pid) => spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
+const runValues = () => { const r = spawnSync('reg', ['query', RUN_KEY], { encoding: 'utf8', windowsHide: true }); return r.status === 0 ? r.stdout : ''; };
+const shortcuts = () => {
+  const desktop = ps("[Environment]::GetFolderPath('Desktop')");
+  const programs = path.join(ROAMING, 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+  const found = [];
+  const walk = (dir) => { let names = []; try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; } for (const e of names) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f); else if (/^StudyFlow.*\.lnk$/i.test(e.name)) found.push(f); } };
+  walk(programs);
+  const onDesktop = path.join(desktop, 'StudyFlow.lnk');
+  return { startMenu: found, desktop: fs.existsSync(onDesktop) ? [onDesktop] : [] };
+};
+
+const started = new Set();
+let app = null;
+try {
+  const setup = path.join(ROOT, 'out', 'make', 'squirrel.windows', 'x64', 'StudyFlow-Setup.exe');
+  if (!check('the Squirrel installer was built', fs.existsSync(setup), setup)) throw new Error('no installer');
+  check('nothing is installed yet', !fs.existsSync(INSTALL) && studyflowProcesses().length === 0);
+  const before = new Set(studyflowProcesses().map((p) => p.pid));
+
+  // ---- 1. install
+  const install = spawnSync(setup, ['--silent'], { windowsHide: true, timeout: 300000 });
+  check('StudyFlow-Setup.exe --silent exits with 0', install.status === 0, `status ${install.status}`);
+  check(`the app is installed under %LOCALAPPDATA%\\StudyFlow\\app-${VERSION}`, await waitFor(() => fs.existsSync(APP_EXE) && fs.existsSync(UPDATE_EXE), 60000));
+  check('the install folder holds the launcher stub, Update.exe and the versioned app', fs.existsSync(path.join(INSTALL, 'studyflow.exe')), fs.readdirSync(INSTALL).join(', '));
+  check('Start menu and Desktop shortcuts are created', await waitFor(() => { const s = shortcuts(); return s.startMenu.length > 0 && s.desktop.length > 0; }, 30000), JSON.stringify(shortcuts()));
+  // Squirrel opens the app once after installing (--squirrel-firstrun). That instance is a child of the installer run
+  // above; it is stopped here so the next launch starts from the isolated data folder.
+  await sleep(8000);
+  const firstRun = studyflowProcesses().filter((p) => !before.has(p.pid));
+  console.log(`      instances opened by the installer: ${JSON.stringify(firstRun)}`);
+  for (const p of firstRun) stopPid(p.pid);
+  check('the instance opened by the installer is stopped', await waitFor(() => !studyflowProcesses().some((p) => firstRun.some((f) => f.pid === p.pid)), 20000));
+
+  // ---- 2. run the installed app with an isolated data folder
+  const env = { ...process.env, SF_DATA_DIR: DATA_DIR, SF_PROFILE_DIR: PROFILE_DIR, SF_MANAGE_OLLAMA: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9' };
+  app = spawn(APP_EXE, ['--remote-debugging-port=0'], { env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: false });
+  started.add(app.pid);
+  let stderr = '', exited = null;
+  app.stderr.on('data', (d) => { stderr += d; });
+  app.on('exit', (code, signal) => { exited = { code, signal }; });
+  await sleep(15000);
+  check('the installed app is still running after 15 s', exited === null, exited ? `exited ${JSON.stringify(exited)}: ${stderr.slice(-800)}` : `pid ${app.pid}`);
+  check('it created its data file in the isolated data folder', await waitFor(() => fs.existsSync(DATA_FILE), 30000), DATA_FILE);
+  check('the data file holds valid data', fs.existsSync(DATA_FILE) && (() => { try { const raw = fs.readFileSync(DATA_FILE, 'utf8'); return raw.startsWith('{') ? JSON.parse(raw).schema === 1 : raw.length > 0; } catch { return false; } })());
+  check('it logs to %LOCALAPPDATA%\\studyflow\\state\\logs', fs.existsSync(path.join(LOCAL, 'studyflow', 'state', 'logs', 'main.log')));
+
+  // "Start at sign-in" through the page's own bridge, over the DevTools protocol.
+  const ws = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)?.[1];
+  if (check('the DevTools endpoint answered', !!ws)) {
+    const { port } = new URL(ws);
+    let target;
+    await waitFor(async () => { target = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page' && t.url.startsWith('file:')); return !!target; }, 30000);
+    const sock = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { sock.onopen = resolve; sock.onerror = () => reject(new Error('CDP websocket error')); });
+    let id = 0; const waiting = new Map();
+    sock.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); } };
+    const evaluate = (expression) => new Promise((resolve) => { const n = ++id; waiting.set(n, (m) => resolve(m.result?.result?.value)); sock.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: `(async () => { ${expression} })()`, awaitPromise: true, returnByValue: true } })); });
+    await waitFor(() => evaluate('return window.SFApp?.ready === true'), 60000);
+    check('the bridge reports win32 and an installed build', (await evaluate('return window.studyflow.platform')) === 'win32' && (await evaluate('return window.studyflow.isInstalled()')) === true);
+    const on = await evaluate('return window.studyflow.setStartup(true)');
+    const runOn = runValues();
+    check('start at sign-in writes an HKCU Run value that starts Update.exe --processStart', on === true && /Update\.exe.*--processStart.*studyflow\.exe/i.test(runOn), runOn.split(/\r?\n/).filter((l) => /studyflow/i.test(l)).join(' | ').trim());
+    await evaluate('return window.studyflow.setStartup(false)');
+    check('turning it off removes the Run value', !/studyflow/i.test(runValues()));
+    // Left on, so the uninstall below has to remove it.
+    await evaluate('return window.studyflow.setStartup(true)');
+    sock.close();
+  }
+
+  // Stop the instance started above, and only that one (its whole process tree: renderer, GPU and utility processes).
+  stopPid(app.pid);
+  check('the launched app is stopped', await waitFor(() => exited !== null, 20000));
+  await sleep(2000);
+
+  // ---- 3. uninstall
+  const uninstall = spawnSync(UPDATE_EXE, ['--uninstall'], { windowsHide: true, timeout: 300000 });
+  check('Update.exe --uninstall exits with 0', uninstall.status === 0, `status ${uninstall.status}`);
+  const gone = await waitFor(() => !fs.existsSync(INSTALL), 90000);
+  check('the app folder %LOCALAPPDATA%\\StudyFlow is removed', gone, gone ? '' : `left: ${fs.readdirSync(INSTALL).join(', ')}`);
+  const s = shortcuts();
+  check('the shortcuts are removed', s.startMenu.length === 0 && s.desktop.length === 0, JSON.stringify(s));
+  check('the start-at-sign-in Run value is removed', !/studyflow/i.test(runValues()), runValues().split(/\r?\n/).filter((l) => /studyflow/i.test(l)).join(' | ').trim());
+  check('the isolated data file is still there', fs.existsSync(DATA_FILE));
+  check('%LOCALAPPDATA%\\studyflow (logs, state) is still there', fs.existsSync(path.join(LOCAL, 'studyflow', 'state', 'logs', 'main.log')));
+  check('%APPDATA%\\studyflow (profile of the first run) is still there', fs.existsSync(path.join(ROAMING, 'studyflow')));
+  check('no StudyFlow process is left running', studyflowProcesses().length === 0, JSON.stringify(studyflowProcesses()));
+} catch (error) {
+  check('the install smoke test ran to completion', false, error.stack || String(error));
+} finally {
+  for (const pid of started) if (app && app.exitCode === null && app.signalCode === null) stopPid(pid);
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+  process.exit(failed.length ? 1 : 0);
+}
