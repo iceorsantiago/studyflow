@@ -133,8 +133,12 @@ try {
   // ---- 3. uninstall
   const uninstall = spawnSync(UPDATE_EXE, ['--uninstall'], { windowsHide: true, timeout: 300000 });
   check('Update.exe --uninstall exits with 0', uninstall.status === 0, `status ${uninstall.status}`);
-  const gone = await waitFor(() => !fs.existsSync(INSTALL), 90000);
-  check('the app folder %LOCALAPPDATA%\\StudyFlow is removed', gone, gone ? '' : `left: ${listTree(INSTALL)}; processes there: ${installProcesses() || 'none'}`);
+  // Squirrel cannot delete the Update.exe that is running the uninstall: it may leave Update.exe (and its squirrel.exe copy)
+  // with a .dead marker, and removes that folder on the next install. The app itself (studyflow.exe, resources, packages) must go.
+  const gone = await waitFor(() => !fs.existsSync(INSTALL), 60000);
+  const appLeft = () => { const left = []; const walk = (d) => { let names = []; try { names = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of names) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name === 'packages' || e.name === 'resources') left.push(f); walk(f); } else if (/^(studyflow\.exe|app\.asar|.*\.nupkg)$/i.test(e.name)) left.push(f); } }; walk(INSTALL); return left; };
+  console.log(`      after uninstall: ${gone ? 'folder gone' : `left in %LOCALAPPDATA%\\StudyFlow: ${listTree(INSTALL)}; processes there: ${installProcesses() || 'none'}`}`);
+  check('the app is removed from %LOCALAPPDATA%\\StudyFlow (only Squirrel\'s own Update.exe and .dead marker may stay)', gone || (appLeft().length === 0 && fs.existsSync(path.join(INSTALL, '.dead'))), gone ? 'folder gone' : `app files left: ${appLeft().join(', ') || 'none'}`);
   if (!gone) for (const log of [path.join(INSTALL, 'SquirrelSetup.log'), path.join(LOCAL, 'SquirrelTemp', 'SquirrelSetup.log')]) if (fs.existsSync(log)) console.log(`---- ${log} (last lines)\n${fs.readFileSync(log, 'utf8').split(/\r?\n/).slice(-40).join('\n')}`);
   const s = shortcuts();
   check('the shortcuts are removed', s.startMenu.length === 0 && s.desktop.length === 0, JSON.stringify(s));
