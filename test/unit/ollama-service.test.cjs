@@ -7,7 +7,7 @@ const { EventEmitter } = require('node:events');
 const { tempDir } = require('./helpers.cjs');
 const { createOllamaService } = require('../../src/main/ollama-service.cjs');
 
-function setup(t, { up = false, unit = false, startOk = true } = {}) {
+function setup(t, { up = false, unit = false, startOk = true, platform = process.platform } = {}) {
   const dir = tempDir(t);
   const state = { up, calls: [], spawned: [] };
   const exec = async (cmd, args) => {
@@ -27,7 +27,7 @@ function setup(t, { up = false, unit = false, startOk = true } = {}) {
   };
   const fakeBin = path.join(dir, 'ollama');
   fs.writeFileSync(fakeBin, '#!/bin/sh\n', { mode: 0o755 });
-  const svc = createOllamaService({ markerFile: path.join(dir, 'state', 'ollama-started'), logFile: path.join(dir, 'logs', 'ollama.log'), env: { SF_OLLAMA_BIN: fakeBin, PATH: '' }, isUp: async () => state.up, exec, spawnImpl, readyTimeoutMs: 500 });
+  const svc = createOllamaService({ markerFile: path.join(dir, 'state', 'ollama-started'), logFile: path.join(dir, 'logs', 'ollama.log'), env: { SF_OLLAMA_BIN: fakeBin, PATH: '' }, isUp: async () => state.up, exec, spawnImpl, readyTimeoutMs: 500, platform });
   return { svc, state, marker: path.join(dir, 'state', 'ollama-started') };
 }
 
@@ -41,7 +41,7 @@ test('ollama service: an Ollama that is already running is used and left running
 });
 
 test('ollama service: starts the systemd user unit when there is one, and stops it on quit', async (t) => {
-  const { svc, state, marker } = setup(t, { unit: true });
+  const { svc, state, marker } = setup(t, { unit: true, platform: 'linux' }); // systemd user units exist on Linux only
   assert.deepEqual(await svc.ensure(), { running: true, started: true, how: 'unit' });
   assert.equal(fs.readFileSync(marker, 'utf8'), 'unit');
   await svc.stop();
