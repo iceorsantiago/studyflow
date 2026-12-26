@@ -4,6 +4,10 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 
+// Windows has no POSIX mode bits: stat reports 0666 (or 0444 when read-only) whatever chmod asked for. Owner-only
+// access there comes from the per-user profile folder's ACL, so mode assertions only run on POSIX hosts.
+const POSIX_MODES = process.platform !== 'win32';
+
 function tempDir(t, prefix = 'studyflow-test-') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -39,4 +43,4 @@ async function deadPort() {
   return port;
 }
 
-module.exports = { tempDir, mockServer, deadPort };
+module.exports = { tempDir, mockServer, deadPort, POSIX_MODES };
