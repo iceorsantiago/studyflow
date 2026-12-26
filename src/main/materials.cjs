@@ -6,7 +6,9 @@ const CATALOGUED = new Set(['.pdf', '.docx', '.pptx', '.xlsx', '.xls', '.csv', '
 const PLAIN_TEXT = new Set(['.txt', '.md', '.csv']);
 const MAX_EXTRACT_BYTES = 100 * 1024 * 1024;
 const MAX_FILES = 20000;
-const STANDARD_FONTS = path.join(path.dirname(require.resolve('pdfjs-dist/package.json')), 'standard_fonts') + path.sep;
+// pdf.js wants a base "URL" ending in '/' and, under Node, reads `${base}${name}` with fs. Forward slashes work for both on
+// Windows too; a trailing backslash made pdf.js refuse every PDF there ("Invalid factory url").
+const STANDARD_FONTS = path.join(path.dirname(require.resolve('pdfjs-dist/package.json')), 'standard_fonts').split(path.sep).join('/') + '/';
 
 // pdf.js loads the native @napi-rs/canvas whenever it runs under Node. Inside Electron's main process that addon
 // aborts the whole app (SIGTRAP; Electron's V8 sandbox does not allow its external buffers), so any PDF in the
