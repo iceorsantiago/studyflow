@@ -34,6 +34,9 @@ const studyflowProcesses = () => {
   const out = ps("Get-CimInstance Win32_Process -Filter \"Name = 'studyflow.exe'\" | ForEach-Object { \"$($_.ProcessId)|$($_.ExecutablePath)\" }");
   return out ? out.split(/\r?\n/).map((l) => { const [pid, p] = l.split('|'); return { pid: Number(pid), path: p || '' }; }) : [];
 };
+/** Every process running from the install folder, with its command line (diagnostics for a failed uninstall). */
+const installProcesses = () => ps(`Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like '${INSTALL.replace(/'/g, "''")}\\*' } | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`);
+const listTree = (dir, depth = 2) => { const out = []; const walk = (d, n) => { let names = []; try { names = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of names) { out.push(path.relative(dir, path.join(d, e.name))); if (e.isDirectory() && n > 1) walk(path.join(d, e.name), n - 1); } }; walk(dir, depth); return out.slice(0, 40).join(', '); };
 const stopPid = (pid) => spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
 const runValues = () => { const r = spawnSync('reg', ['query', RUN_KEY], { encoding: 'utf8', windowsHide: true }); return r.status === 0 ? r.stdout : ''; };
 const shortcuts = () => {
@@ -47,7 +50,7 @@ const shortcuts = () => {
 };
 
 const started = new Set();
-let app = null;
+let app = null, runCommand = '';
 try {
   const setup = path.join(ROOT, 'out', 'make', 'squirrel.windows', 'x64', 'StudyFlow-Setup.exe');
   if (!check('the Squirrel installer was built', fs.existsSync(setup), setup)) throw new Error('no installer');
@@ -79,7 +82,7 @@ try {
   check('the installed app is still running after 15 s', exited === null, exited ? `exited ${JSON.stringify(exited)}: ${stderr.slice(-800)}` : `pid ${app.pid}`);
   check('it created its data file in the isolated data folder', await waitFor(() => fs.existsSync(DATA_FILE), 30000), DATA_FILE);
   check('the data file holds valid data', fs.existsSync(DATA_FILE) && (() => { try { const raw = fs.readFileSync(DATA_FILE, 'utf8'); return raw.startsWith('{') ? JSON.parse(raw).schema === 1 : raw.length > 0; } catch { return false; } })());
-  check('it logs to %LOCALAPPDATA%\\studyflow\\state\\logs', fs.existsSync(path.join(LOCAL, 'studyflow', 'state', 'logs', 'main.log')));
+  check('it logs to %LOCALAPPDATA%\\studyflow-data\\state\\logs', fs.existsSync(path.join(LOCAL, 'studyflow-data', 'state', 'logs', 'main.log')));
 
   // "Start at sign-in" through the page's own bridge, over the DevTools protocol.
   const ws = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/)?.[1];
@@ -96,6 +99,7 @@ try {
     check('the bridge reports win32 and an installed build', (await evaluate('return window.studyflow.platform')) === 'win32' && (await evaluate('return window.studyflow.isInstalled()')) === true);
     const on = await evaluate('return window.studyflow.setStartup(true)');
     const runOn = runValues();
+    runCommand = runOn.split(/\r?\n/).find((l) => /studyflow/i.test(l))?.replace(/^\s*\S+\s+REG_SZ\s+/, '').trim() || '';
     check('start at sign-in writes an HKCU Run value that starts Update.exe --processStart', on === true && /Update\.exe.*--processStart.*studyflow\.exe/i.test(runOn), runOn.split(/\r?\n/).filter((l) => /studyflow/i.test(l)).join(' | ').trim());
     await evaluate('return window.studyflow.setStartup(false)');
     check('turning it off removes the Run value', !/studyflow/i.test(runValues()));
@@ -109,17 +113,35 @@ try {
   check('the launched app is stopped', await waitFor(() => exited !== null, 20000));
   await sleep(2000);
 
+  // Run the start-at-sign-in command exactly as stored, the way Windows does at sign-in (CreateProcess with the stored
+  // command line): Update.exe must find and start the app with --hidden.
+  const m = runCommand.match(/^"([^"]+)"\s*(.*)$/);
+  if (check('the Run value is a quoted program and its arguments', !!m, runCommand)) {
+    const beforeRun = new Set(studyflowProcesses().map((p) => p.pid));
+    const env = { ...process.env, SF_DATA_DIR: DATA_DIR, SF_PROFILE_DIR: PROFILE_DIR, SF_MANAGE_OLLAMA: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9' };
+    const r = spawnSync(m[1], [m[2]], { env, windowsVerbatimArguments: true, windowsHide: true, timeout: 60000, encoding: 'utf8' });
+    let fromRun = [];
+    const startedAtSignIn = await waitFor(() => { fromRun = studyflowProcesses().filter((p) => !beforeRun.has(p.pid) && p.path.toLowerCase() === APP_EXE.toLowerCase()); return fromRun.length > 0; }, 30000);
+    const cmdLines = fromRun.length ? ps(`Get-CimInstance Win32_Process -Filter "ProcessId = ${fromRun[0].pid}" | ForEach-Object { $_.CommandLine }`) : '';
+    check('the stored sign-in command starts the installed app with --hidden', startedAtSignIn && /--hidden/.test(cmdLines), `Update.exe exit ${r.status}; ${cmdLines || 'no new studyflow.exe'}`);
+    for (const p of fromRun) stopPid(p.pid);
+    await waitFor(() => !studyflowProcesses().some((p) => fromRun.some((f) => f.pid === p.pid)), 20000);
+    await sleep(2000);
+  }
+  const profileBefore = fs.existsSync(path.join(ROAMING, 'studyflow'));
+
   // ---- 3. uninstall
   const uninstall = spawnSync(UPDATE_EXE, ['--uninstall'], { windowsHide: true, timeout: 300000 });
   check('Update.exe --uninstall exits with 0', uninstall.status === 0, `status ${uninstall.status}`);
   const gone = await waitFor(() => !fs.existsSync(INSTALL), 90000);
-  check('the app folder %LOCALAPPDATA%\\StudyFlow is removed', gone, gone ? '' : `left: ${fs.readdirSync(INSTALL).join(', ')}`);
+  check('the app folder %LOCALAPPDATA%\\StudyFlow is removed', gone, gone ? '' : `left: ${listTree(INSTALL)}; processes there: ${installProcesses() || 'none'}`);
+  if (!gone) for (const log of [path.join(INSTALL, 'SquirrelSetup.log'), path.join(LOCAL, 'SquirrelTemp', 'SquirrelSetup.log')]) if (fs.existsSync(log)) console.log(`---- ${log} (last lines)\n${fs.readFileSync(log, 'utf8').split(/\r?\n/).slice(-40).join('\n')}`);
   const s = shortcuts();
   check('the shortcuts are removed', s.startMenu.length === 0 && s.desktop.length === 0, JSON.stringify(s));
   check('the start-at-sign-in Run value is removed', !/studyflow/i.test(runValues()), runValues().split(/\r?\n/).filter((l) => /studyflow/i.test(l)).join(' | ').trim());
   check('the isolated data file is still there', fs.existsSync(DATA_FILE));
-  check('%LOCALAPPDATA%\\studyflow (logs, state) is still there', fs.existsSync(path.join(LOCAL, 'studyflow', 'state', 'logs', 'main.log')));
-  check('%APPDATA%\\studyflow (profile of the first run) is still there', fs.existsSync(path.join(ROAMING, 'studyflow')));
+  check('%LOCALAPPDATA%\\studyflow-data (logs, state) is still there', fs.existsSync(path.join(LOCAL, 'studyflow-data', 'state', 'logs', 'main.log')));
+  check('%APPDATA%\\studyflow (Electron profile, written by the install hook) is still there', profileBefore && fs.existsSync(path.join(ROAMING, 'studyflow')), `existed before uninstall: ${profileBefore}`);
   check('no StudyFlow process is left running', studyflowProcesses().length === 0, JSON.stringify(studyflowProcesses()));
 } catch (error) {
   check('the install smoke test ran to completion', false, error.stack || String(error));
