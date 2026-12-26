@@ -9,7 +9,7 @@
 //   SF_E2E_KEYRING=1 ...                   also saves and removes a fake key in the real keyring
 // On Windows the throwaway home is passed as USERPROFILE, APPDATA and LOCALAPPDATA (Electron's own profile through
 // SF_PROFILE_DIR); no Xvfb is needed. POSIX-only checks (file modes, the XDG autostart file) are reported as SKIP there.
-import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -61,7 +61,10 @@ const baseEnv = () => {
   return { ...platformEnv, HOME, SF_MANAGE_OLLAMA: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9', SF_FAKE_STT: 'hola, fui a física', SF_GEMINI_BASE: geminiMock.url, SF_GEMINI_API_KEY: FAKE_GEMINI_KEY, SF_LLM_BASE: claudeMock.url, SF_ANTHROPIC_API_KEY: FAKE_CLAUDE_KEY };
 };
 const NETLOG = path.join(HOME, 'first-run-netlog.json');
-const extraArgs = [...(process.env.SF_E2E_HEADLESS ? ['--ozone-platform=headless', '--disable-gpu'] : []), `--log-net-log=${NETLOG}`];
+// On a CI runner nobody looks at the Windows desktop, and Chromium's native occlusion check then counts the window as
+// hidden and pauses requestAnimationFrame (dialog scrolling, the cat's animations). Keep it painting as if visible.
+const winArgs = WIN ? ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'] : [];
+const extraArgs = [...(process.env.SF_E2E_HEADLESS ? ['--ozone-platform=headless', '--disable-gpu'] : []), ...winArgs, `--log-net-log=${NETLOG}`];
 
 function launch() {
   const child = spawn(ELECTRON, [ROOT, '--remote-debugging-port=0', ...extraArgs], { env: baseEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
@@ -497,11 +500,8 @@ try {
   check('no console errors while the cat reacts', page.problems.length === 0, page.problems.slice(0, 3).join(' | '));
 
   const folder = await page.evaluate('return window.studyflow.defaultFolder()');
-  if (WIN) {
-    // Electron asks Windows for the Documents known folder, which does not follow USERPROFILE.
-    const documents = execFileSync('powershell.exe', ['-NoProfile', '-Command', "[Environment]::GetFolderPath('MyDocuments')"], { encoding: 'utf8' }).trim();
-    check('SF-028: the default materials folder is "Course materials" in the Documents folder', folder === path.join(documents, 'Course materials'), folder);
-  } else check('SF-028: the default materials folder is "Course materials" in the XDG Documents dir', folder.startsWith(HOME) && path.basename(folder) === 'Course materials', folder.replace(HOME, '~'));
+  // Windows resolves the Documents folder from USERPROFILE (set to HOME here) unless it is redirected, e.g. to OneDrive.
+  check('SF-028: the default materials folder is "Course materials" in the Documents dir', folder.startsWith(HOME) && path.basename(folder) === 'Course materials', folder.replace(HOME, '~'));
   const mat = fs.mkdtempSync(path.join(HOME, 'studyflow-e2e-mat-'));
   fs.mkdirSync(path.join(mat, 'OS'));
   fs.writeFileSync(path.join(mat, 'OS', 'unit2.md'), '# Round robin and MLFQ');
