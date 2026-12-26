@@ -5,7 +5,7 @@ const path = require('node:path');
 const { tempDir } = require('./helpers.cjs');
 const forge = require('../../forge.config.js');
 
-test('postPackage strips group/other write, keeps exec and setuid bits, skips symlinks', { skip: process.platform === 'win32' }, async (t) => {
+test('postPackage strips group/other write, keeps exec and setuid bits, skips symlinks', { skip: process.platform === 'win32' ? 'POSIX mode bits only; the hook does nothing on Windows' : false }, async (t) => {
   const root = tempDir(t);
   const sub = path.join(root, 'resources', 'deep');
   fs.mkdirSync(sub, { recursive: true });
