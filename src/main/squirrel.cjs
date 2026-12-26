@@ -3,7 +3,7 @@
 // full window in the middle of the install and the uninstall would leave the Start Menu and Desktop shortcuts behind.
 //   install, updated   create the Start Menu and Desktop shortcuts through Update.exe
 //   uninstall          remove them and the "start at sign-in" entry. User data is never touched: it lives in
-//                      %LOCALAPPDATA%\studyflow\data and %APPDATA%\studyflow, outside Squirrel's app folder, and this
+//                      %LOCALAPPDATA%\studyflow-data and %APPDATA%\studyflow, outside Squirrel's app folder, and this
 //                      module has no code that deletes any file.
 //   obsolete           nothing to do
 // --squirrel-firstrun is NOT handled here: the app should simply start normally.

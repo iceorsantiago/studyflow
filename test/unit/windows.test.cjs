@@ -19,10 +19,10 @@ const WIN_ENV = { APPDATA: 'C:\\Users\\Ana\\AppData\\Roaming', LOCALAPPDATA: 'C:
 test('paths on Windows: roaming profile, machine-local data, no XDG, no autostart file', () => {
   const p = resolvePaths({ platform: 'win32', env: { ...WIN_ENV, XDG_DATA_HOME: '/x' }, home: 'C:\\Users\\Ana' });
   assert.equal(p.config, 'C:\\Users\\Ana\\AppData\\Roaming\\studyflow');
-  assert.equal(p.data, 'C:\\Users\\Ana\\AppData\\Local\\studyflow\\data');
-  assert.equal(p.store, 'C:\\Users\\Ana\\AppData\\Local\\studyflow\\data\\studyflow-data.json');
-  assert.equal(p.keys, 'C:\\Users\\Ana\\AppData\\Local\\studyflow\\data\\keys');
-  assert.equal(p.logs, 'C:\\Users\\Ana\\AppData\\Local\\studyflow\\state\\logs');
+  assert.equal(p.data, 'C:\\Users\\Ana\\AppData\\Local\\studyflow-data\\data');
+  assert.equal(p.store, 'C:\\Users\\Ana\\AppData\\Local\\studyflow-data\\data\\studyflow-data.json');
+  assert.equal(p.keys, 'C:\\Users\\Ana\\AppData\\Local\\studyflow-data\\data\\keys');
+  assert.equal(p.logs, 'C:\\Users\\Ana\\AppData\\Local\\studyflow-data\\state\\logs');
   assert.equal(p.envFile, 'C:\\Users\\Ana\\AppData\\Roaming\\studyflow\\.env');
   assert.equal(p.autostart, null);
   assert.equal(p.materials, 'C:\\Users\\Ana\\Documents\\Course materials');
@@ -33,16 +33,27 @@ test('paths on Windows: roaming profile, machine-local data, no XDG, no autostar
 test('paths on Windows: missing or non-absolute APPDATA falls back to the profile; overrides still win', () => {
   const p = resolvePaths({ platform: 'win32', env: { APPDATA: 'relative', LOCALAPPDATA: '' }, home: 'C:\\Users\\Ana', documents: 'D:\\OneDrive\\Documents' });
   assert.equal(p.config, 'C:\\Users\\Ana\\AppData\\Roaming\\studyflow');
-  assert.equal(p.data, 'C:\\Users\\Ana\\AppData\\Local\\studyflow\\data');
+  assert.equal(p.data, 'C:\\Users\\Ana\\AppData\\Local\\studyflow-data\\data');
   assert.equal(p.materials, 'D:\\OneDrive\\Documents\\Course materials');
   assert.equal(resolvePaths({ platform: 'win32', env: { ...WIN_ENV, SF_DATA_DIR: 'E:\\sf' }, home: 'C:\\Users\\Ana' }).store, 'E:\\sf\\studyflow-data.json');
 });
 
 test('paths: each app id gets its own folders (nothing shared with another Electron app)', () => {
   const p = resolvePaths({ platform: 'win32', env: WIN_ENV, home: 'C:\\Users\\Ana' });
-  for (const value of [p.config, p.data, p.logs, p.cache]) assert.match(value, /\\studyflow(\\|$)/);
+  assert.match(p.config, /\\studyflow$/);
+  for (const value of [p.data, p.logs, p.cache]) assert.match(value, /\\studyflow-data\\/);
   const l = resolvePaths({ platform: 'linux', env: {}, home: '/home/u' });
   for (const value of [l.config, l.data, l.logs, l.cache]) assert.match(value, /\/studyflow(\/|$)/);
+});
+
+test('paths on Windows: no data folder is inside the Squirrel install folder, which uninstall deletes (names ignore case)', () => {
+  const squirrel = require('../../forge.config.js').makers.find((m) => m.name === '@electron-forge/maker-squirrel').config.name;
+  const installDir = path.win32.join(WIN_ENV.LOCALAPPDATA, squirrel).toLowerCase();
+  const p = resolvePaths({ platform: 'win32', env: WIN_ENV, home: 'C:\\Users\\Ana' });
+  for (const value of [p.config, p.data, p.store, p.keys, p.voice, p.logs, p.barStatus, p.calendar, p.cache, p.envFile]) {
+    const v = value.toLowerCase();
+    assert.ok(v !== installDir && !v.startsWith(installDir + '\\'), `${value} is inside ${squirrel}`);
+  }
 });
 
 test('paths on macOS stay out of Linux dot folders (unsupported, untested)', () => {

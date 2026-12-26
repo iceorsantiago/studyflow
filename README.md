@@ -93,7 +93,7 @@ npm run make      # Squirrel installer and zip under out\make
 npx electron .    # or just run it from the checkout
 ```
 
-Notes: the installer is unsigned, so Windows SmartScreen warns ("More info", then "Run anyway"). Your data lives in `%LOCALAPPDATA%\studyflow`. The `.sh` helper scripts are Linux-only. Voice typing needs a `whisper-cli.exe` you pick yourself, and local AI needs Ollama installed from ollama.com. Details and known gaps: [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md).
+Notes: the installer is unsigned, so Windows SmartScreen warns ("More info", then "Run anyway"). Your data lives in `%LOCALAPPDATA%\studyflow-data`. The `.sh` helper scripts are Linux-only. Voice typing needs a `whisper-cli.exe` you pick yourself, and local AI needs Ollama installed from ollama.com. Details and known gaps: [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md).
 
 **Updating:** there is no automatic update. Install the newer `.deb` over the old one, or run `./install.sh` again from the newer source; your data in `~/.local/share/studyflow` is kept and upgraded in place (a copy is kept in `snapshots/` first).
 
