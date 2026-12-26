@@ -1,5 +1,5 @@
 # Unit tests, lint, a production-dependency audit and a licence check on every push and pull request.
-# The end-to-end smoke test runs under Xvfb with mock AI servers and no keyring (SF_E2E_KEYRING is not set).
+# The end-to-end smoke test runs under Xvfb with mock AI servers and no keyring (SF_E2E_KEYRING is not set), and on Windows too.
 name: ci
 on: [push, pull_request]
 permissions:
@@ -22,3 +22,17 @@ jobs:
           xvfb-run -a node test/e2e/smoke.mjs
       - name: Licences of everything that ships
         run: node scripts/check-licenses.cjs
+
+  test-windows:
+    # Unit tests and the end-to-end smoke test on Windows Server 2022 (real NTFS paths, Windows process handling, DPAPI).
+    # The runner has a desktop session, so Electron needs no Xvfb here.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: End-to-end smoke test
+        run: node test/e2e/smoke.mjs

@@ -67,7 +67,8 @@ module.exports = {
       platforms: ['win32'],
       // name + exe decide the Squirrel AppUserModelID (com.squirrel.StudyFlow.studyflow, set in main.cjs) and the per-user
       // install folder %LOCALAPPDATA%\StudyFlow. Install/uninstall events are handled in src/main/squirrel.cjs; uninstall
-      // removes only the app and its shortcuts, never %APPDATA%\studyflow or %LOCALAPPDATA%\studyflow (the user's data).
+      // deletes %LOCALAPPDATA%\StudyFlow with everything in it, so user data lives elsewhere: %APPDATA%\studyflow and
+      // %LOCALAPPDATA%\studyflow-data (not %LOCALAPPDATA%\studyflow, which is the same folder: Windows ignores case).
       config: { name: 'StudyFlow', exe: 'studyflow.exe', setupExe: 'StudyFlow-Setup.exe', setupIcon: path.join(__dirname, 'assets', 'icon.ico'), noMsi: true }
     },
     {

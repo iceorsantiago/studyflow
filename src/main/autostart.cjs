@@ -36,6 +36,8 @@ function setAutostart({ file, command }, enabled) {
  * Windows (and macOS) "start when I sign in" through Electron's login item API: on Windows a value under
  * HKCU\Software\Microsoft\Windows\CurrentVersion\Run, so no administrator rights and no file to keep in sync.
  * A Squirrel install is started through Update.exe --processStart, because the versioned app folder changes on every update.
+ * The arguments are plain: Electron quotes each one when it writes the Run value, so quotes added here ended up inside the
+ * argument ("\"studyflow.exe\"") and Update.exe could not find the app at sign-in.
  * Returns the options for app.setLoginItemSettings, or null when the app is not installed (a development checkout).
  */
 function loginItemOptions({ platform = process.platform, execPath = process.execPath, packaged = false, exists = fs.existsSync, enabled }) {
@@ -44,7 +46,7 @@ function loginItemOptions({ platform = process.platform, execPath = process.exec
   if (platform === 'darwin') return { openAtLogin: !!enabled, args: ['--hidden'] };
   const win = path.win32;
   const updateExe = win.resolve(win.dirname(execPath), '..', 'Update.exe');
-  if (exists(updateExe)) return { openAtLogin: !!enabled, path: updateExe, args: ['--processStart', `"${win.basename(execPath)}"`, '--process-start-args', '"--hidden"'] };
+  if (exists(updateExe)) return { openAtLogin: !!enabled, path: updateExe, args: ['--processStart', win.basename(execPath), '--process-start-args', '--hidden'] };
   return { openAtLogin: !!enabled, path: execPath, args: ['--hidden'] }; // the zip build, run from wherever it was unpacked
 }
 

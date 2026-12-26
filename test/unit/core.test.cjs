@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { tempDir } = require('./helpers.cjs');
+const { tempDir, POSIX_MODES } = require('./helpers.cjs');
 const { resolvePaths } = require('../../src/main/paths.cjs');
 const { parseEnv, loadEnvFiles } = require('../../src/main/env.cjs');
 const { createLogger, redact } = require('../../src/main/log.cjs');
@@ -13,7 +13,7 @@ const { setAutostart, desktopEntry } = require('../../src/main/autostart.cjs');
 const mode = (file) => fs.statSync(file).mode & 0o777;
 
 test('paths follow XDG defaults', () => {
-  const p = resolvePaths({ env: {}, home: '/home/u', documents: '/home/u/Documents' });
+  const p = resolvePaths({ platform: 'linux', env: {}, home: '/home/u', documents: '/home/u/Documents' });
   assert.equal(p.store, '/home/u/.local/share/studyflow/studyflow-data.json');
   assert.equal(p.logs, '/home/u/.local/state/studyflow/logs');
   assert.equal(p.voice, '/home/u/.local/share/studyflow/voice');
@@ -23,12 +23,12 @@ test('paths follow XDG defaults', () => {
 });
 
 test('paths honour XDG variables and app overrides, ignore relative XDG values', () => {
-  const p = resolvePaths({ env: { XDG_DATA_HOME: '/x/data', XDG_STATE_HOME: 'relative', SF_MATERIALS_DIR: '/m', SF_VOICE_DIR: '/v' }, home: '/h' });
+  const p = resolvePaths({ platform: 'linux', env: { XDG_DATA_HOME: '/x/data', XDG_STATE_HOME: 'relative', SF_MATERIALS_DIR: '/m', SF_VOICE_DIR: '/v' }, home: '/h' });
   assert.equal(p.store, '/x/data/studyflow/studyflow-data.json');
   assert.equal(p.logs, '/h/.local/state/studyflow/logs');
   assert.equal(p.materials, '/m');
   assert.equal(p.voice, '/v');
-  assert.equal(resolvePaths({ env: { SF_DATA_DIR: '/d' }, home: '/h' }).store, '/d/studyflow-data.json');
+  assert.equal(resolvePaths({ platform: 'linux', env: { SF_DATA_DIR: '/d' }, home: '/h' }).store, '/d/studyflow-data.json');
 });
 
 test('parseEnv handles quotes, export, comments', () => {
@@ -53,7 +53,7 @@ test('logger writes JSON lines, redacts keys, rotates', (t) => {
   assert.equal(lines.length, 1);
   assert.equal(lines[0].msg, 'saved');
   assert.doesNotMatch(JSON.stringify(lines), /abcdefghijklmnop|bcdefghijklmnopqrstu/);
-  assert.equal(mode(log.file), 0o600);
+  if (POSIX_MODES) assert.equal(mode(log.file), 0o600);
   fs.writeFileSync(log.file, 'x'.repeat(1024 * 1024 + 1));
   log.error('after rotate', { error: new Error('boom') });
   assert.ok(fs.existsSync(log.file + '.1'));
@@ -85,8 +85,7 @@ test('store round-trips, keeps a backup, uses private permissions', (t) => {
   store.write({ schema: 1, n: 2 });
   assert.deepEqual(store.read(), { schema: 1, n: 2 });
   assert.deepEqual(JSON.parse(fs.readFileSync(store.backup, 'utf8')), { schema: 1, n: 1 });
-  assert.equal(mode(store.file), 0o600);
-  assert.equal(mode(path.dirname(store.file)), 0o700);
+  if (POSIX_MODES) { assert.equal(mode(store.file), 0o600); assert.equal(mode(path.dirname(store.file)), 0o700); }
   assert.equal(fs.existsSync(store.file + '.tmp'), false);
   assert.throws(() => store.write(null), /must be an object/);
   assert.throws(() => store.write([1]), /must be an object/);
@@ -146,7 +145,7 @@ test('store keeps one snapshot per day, at most 7', (t) => {
   assert.equal(snaps.at(-1), 'studyflow-data-2026-10-10.json');
   // a snapshot is the data as it was before the first save of that day
   assert.equal(JSON.parse(fs.readFileSync(path.join(store.snapshotDir, 'studyflow-data-2026-10-10.json'), 'utf8')).n, 9);
-  assert.equal(mode(path.join(store.snapshotDir, snaps[0])), 0o600);
+  if (POSIX_MODES) assert.equal(mode(path.join(store.snapshotDir, snaps[0])), 0o600);
 });
 
 test('store encrypts at rest when asked, seals the old copies, and refuses to save over data it cannot open', async (t) => {

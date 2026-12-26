@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { tempDir } = require('./helpers.cjs');
+const { tempDir, POSIX_MODES } = require('./helpers.cjs');
 const { createSecrets } = require('../../src/main/secrets.cjs');
 const materials = require('../../src/main/materials.cjs');
 const { createVoice, wav16, finish, PINS } = require('../../src/main/voice.cjs');
@@ -26,18 +26,18 @@ test('secrets: save encrypts to a 0600 file, read and status report it, clear re
   assert.equal((await s.status()).claude, false);
   await s.save('claude', `  "${CLAUDE_KEY}"\n`);
   const file = path.join(dir, 'llm-key.bin');
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  if (POSIX_MODES) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.doesNotMatch(fs.readFileSync(file, 'latin1'), /sk-ant/);
   assert.equal(await s.read('claude'), CLAUDE_KEY);
-  assert.deepEqual(await s.status(), { encryption: true, backend: 'gnome_libsecret', claude: true, claudeSource: 'keyring', gemini: false, geminiSource: null, openai: false, openaiSource: null });
+  assert.deepEqual(await s.status(), { encryption: true, backend: process.platform === 'win32' ? 'dpapi' : 'gnome_libsecret', claude: true, claudeSource: 'keyring', gemini: false, geminiSource: null, openai: false, openaiSource: null });
   s.clear('claude');
   assert.equal(fs.existsSync(file), false);
 });
 
 test('secrets: refuses to store keys without a real keyring and validates the format', async (t) => {
   const dir = tempDir(t);
-  await assert.rejects(createSecrets({ dir, safeStorage: fakeSafeStorage({ backend: 'basic_text' }), env: {} }).save('claude', CLAUDE_KEY), /No system keyring/);
-  await assert.rejects(createSecrets({ dir, safeStorage: fakeSafeStorage({ available: false }), env: {} }).save('gemini', 'AIza' + 'x'.repeat(30)), /No system keyring/);
+  await assert.rejects(createSecrets({ dir, safeStorage: fakeSafeStorage({ backend: 'basic_text' }), env: {}, platform: 'linux' }).save('claude', CLAUDE_KEY), /No system keyring/);
+  await assert.rejects(createSecrets({ dir, safeStorage: fakeSafeStorage({ available: false }), env: {}, platform: 'linux' }).save('gemini', 'AIza' + 'x'.repeat(30)), /No system keyring/);
   const s = createSecrets({ dir, safeStorage: fakeSafeStorage(), env: {} });
   await assert.rejects(s.save('claude', 'hello'), /does not look like an Anthropic API key/);
   await assert.rejects(s.save('gemini', 'not<a>key!'.repeat(3)), /does not look like a Gemini API key/);
@@ -89,7 +89,7 @@ test('materials: scan catalogues known types, skips hidden entries, survives sym
   fs.writeFileSync(path.join(root, '.git', 'config.txt'), 'x');
   fs.symlinkSync(root, path.join(root, 'Physics', 'loop'));
   fs.symlinkSync(path.join(root, 'nowhere'), path.join(root, 'dangling.txt'));
-  const names = materials.scan(root).map((f) => path.relative(root, f.path)).sort();
+  const names = materials.scan(root).map((f) => path.relative(root, f.path).split(path.sep).join('/')).sort();
   assert.deepEqual(names, ['Physics/Unit 1/notes.md', 'Physics/slides.PDF']);
 });
 
@@ -154,11 +154,34 @@ test('voice: wav header and transcript cleanup', () => {
   assert.equal(finish('I went to the gym (beeping) at 6'), 'I went to the gym at 6');
 });
 
-test('voice: runs a whisper-cli found via SF_WHISPER_CLI with the expected arguments', async (t) => {
+// A stand-in whisper-cli that writes its arguments to args.txt next to itself and prints a transcript. On Windows the
+// engine must be a real .exe (it is started without a shell), so a tiny one is compiled with the C# compiler that ships
+// with the .NET Framework on every Windows host.
+const CSC = process.platform === 'win32' ? path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe') : '';
+function fakeWhisperCli(dir) {
+  if (process.platform !== 'win32') {
+    const fake = path.join(dir, 'whisper-cli');
+    fs.writeFileSync(fake, '#!/bin/sh\necho "$@" > "$(dirname "$0")/args.txt"\necho " Fui a física a las nueve. "\n', { mode: 0o755 });
+    return fake;
+  }
+  const source = path.join(dir, 'fake.cs'), fake = path.join(dir, 'whisper-cli.exe');
+  fs.writeFileSync(source, [
+    'using System; using System.IO; using System.Text;',
+    'class P { static int Main(string[] a) {',
+    '  var utf8 = new UTF8Encoding(false);',
+    '  var dir = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);',
+    '  File.WriteAllText(Path.Combine(dir, "args.txt"), string.Join(" ", a) + "\\n", utf8);',
+    '  var bytes = utf8.GetBytes(" Fui a f\\u00edsica a las nueve. \\n"); var o = Console.OpenStandardOutput(); o.Write(bytes, 0, bytes.Length);',
+    '  return 0; } }'
+  ].join('\n'));
+  require('node:child_process').execFileSync(CSC, ['/nologo', `/out:${fake}`, source], { stdio: 'pipe', windowsHide: true });
+  return fake;
+}
+
+test('voice: runs a whisper-cli found via SF_WHISPER_CLI with the expected arguments', { skip: CSC && !fs.existsSync(CSC) ? 'no C# compiler to build the fake whisper-cli.exe' : false }, async (t) => {
   const voiceTmpBefore = new Set(fs.readdirSync(require('node:os').tmpdir()).filter((f) => f.startsWith('studyflow-voice-')));
   const dir = tempDir(t);
-  const fake = path.join(dir, 'whisper-cli');
-  fs.writeFileSync(fake, '#!/bin/sh\necho "$@" > "$(dirname "$0")/args.txt"\necho " Fui a física a las nueve. "\n', { mode: 0o755 });
+  const fake = fakeWhisperCli(dir);
   const voiceDir = path.join(dir, 'voice');
   fs.mkdirSync(voiceDir);
   fs.truncateSync(fs.openSync(path.join(voiceDir, 'ggml-small.bin'), 'w') && path.join(voiceDir, 'ggml-small.bin'), PINS.model.bytes); // sparse, right size
@@ -176,14 +199,15 @@ test('voice: runs a whisper-cli found via SF_WHISPER_CLI with the expected argum
 test('voice: not ready without an engine; checksum mismatch discards the download', async (t) => {
   const dir = tempDir(t);
   const fetchImpl = async () => new Response(new Uint8Array([1, 2, 3]));
-  const voice = createVoice({ dir, env: { PATH: '/nonexistent' }, fetchImpl });
+  // Building the engine from source is Linux-only (see windows.test.cjs for Windows); run that logic explicitly.
+  const voice = createVoice({ dir, env: { PATH: '/nonexistent' }, fetchImpl, platform: 'linux' });
   const s = voice.status();
   assert.equal(s.ready, false);
   assert.equal(s.engineSource, null);
   assert.equal(s.canBuild, false);
   await assert.rejects(voice.setup({ send() {} }), (e) => /cmake and g\+\+/.test(e.message) && /Choose an existing whisper-cli/.test(e.message) && !/sudo|SF_WHISPER_CLI/.test(e.message));
   await assert.rejects(voice.transcribe(new Float32Array(16000)), /not set up yet/);
-  const withEngine = createVoice({ dir, env: { SF_WHISPER_CLI: '/bin/true', PATH: '/nonexistent' }, fetchImpl });
+  const withEngine = createVoice({ dir, env: { SF_WHISPER_CLI: '/bin/true', PATH: '/nonexistent' }, fetchImpl, platform: 'linux' });
   await assert.rejects(withEngine.setup({ send() {} }), /did not match its published checksum/);
   assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.part')), []);
 });
@@ -280,7 +304,8 @@ test('voice: the accurate model is a choice; a CPU-built engine is rebuilt for t
   fs.mkdirSync(path.join(dir, 'engine'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'engine', 'whisper-cli'), '#!/bin/sh\n', { mode: 0o755 });
   fs.writeFileSync(path.join(dir, 'ggml-small.bin'), Buffer.alloc(10));
-  const voice = createVoice({ dir, env: { PATH: process.env.PATH } });
+  // The engine flavor and GPU rebuild belong to the Linux build-from-source path.
+  const voice = createVoice({ dir, env: { PATH: process.env.PATH }, platform: 'linux' });
   assert.equal(voice.status().modelName, 'small');
   assert.equal(voice.status().gpu, false, 'an engine built before the flavor file existed counts as CPU');
   const st = voice.setModel('turbo');
