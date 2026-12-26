@@ -120,7 +120,7 @@ test('squirrel handler source never deletes files (uninstall keeps the user data
 test('login item on Windows: Squirrel starts through Update.exe --processStart; zip build uses the exe; dev checkout is refused', () => {
   const execPath = 'C:\\L\\StudyFlow\\app-0.2.0\\studyflow.exe';
   assert.deepEqual(loginItemOptions({ platform: 'win32', execPath, packaged: true, exists: () => true, enabled: true }),
-    { openAtLogin: true, path: 'C:\\L\\StudyFlow\\Update.exe', args: ['--processStart', '"studyflow.exe"', '--process-start-args', '"--hidden"'] });
+    { openAtLogin: true, path: 'C:\\L\\StudyFlow\\Update.exe', args: ['--processStart', 'studyflow.exe', '--process-start-args', '--hidden'] });
   assert.deepEqual(loginItemOptions({ platform: 'win32', execPath: 'D:\\portable\\studyflow.exe', packaged: true, exists: () => false, enabled: false }),
     { openAtLogin: false, path: 'D:\\portable\\studyflow.exe', args: ['--hidden'] });
   assert.equal(loginItemOptions({ platform: 'win32', execPath, packaged: false, enabled: true }), null);
