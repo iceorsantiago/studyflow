@@ -131,7 +131,10 @@ try {
   const profileBefore = fs.existsSync(path.join(ROAMING, 'studyflow'));
 
   // ---- 3. uninstall
+  console.log(`      before uninstall, processes in the install folder: ${installProcesses() || 'none'}`);
+  const uninstallStart = Date.now();
   const uninstall = spawnSync(UPDATE_EXE, ['--uninstall'], { windowsHide: true, timeout: 300000 });
+  console.log(`      uninstall took ${Date.now() - uninstallStart} ms; processes in the install folder right after: ${installProcesses() || 'none'}`);
   check('Update.exe --uninstall exits with 0', uninstall.status === 0, `status ${uninstall.status}`);
   // Squirrel cannot delete the Update.exe that is running the uninstall: it may leave Update.exe (and its squirrel.exe copy)
   // with a .dead marker, and removes that folder on the next install. The app itself (studyflow.exe, resources, packages) must go.
