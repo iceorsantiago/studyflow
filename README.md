@@ -78,7 +78,7 @@ Build the packages yourself: `npm ci && npm run make` writes the `.deb`, AppImag
 
 ### Windows (experimental, untested)
 
-There is no signed Windows release yet and I have not been able to run a Windows build myself, so treat this as a best-effort path and please report what breaks.
+There is no Windows release yet. CI installs, runs and uninstalls the Windows build on Windows Server 2022, but nobody has tested it on a Windows 10 or 11 desktop, so treat this as a best-effort path and please report what breaks.
 
 **Option 1: get the installer from GitHub Actions (no Windows machine needed to build).** In your copy of the repository open the **Actions** tab, run the **Build** workflow (it builds on `windows-2022` and `ubuntu-24.04`), then download the `StudyFlow-Setup.exe` (or the zip) from the run's artifacts, and run it on Windows. It installs per user and needs no administrator rights.
 

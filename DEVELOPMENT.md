@@ -36,7 +36,7 @@ Expected result on a clean checkout: all unit tests pass (the count grows with t
 
 `npm run format` (Prettier check) is available but not part of CI and not applied to the existing code, so it reports many files; do not run `prettier --write` over the repository in an unrelated change.
 
-CI: `ci.yml` runs `npm ci`, `npm run lint`, `npm test` and the licence check on Ubuntu; `security.yml` runs `npm audit` (runtime dependencies fail on high severity) and gitleaks; `build.yml` builds on Windows and Linux; `release.yml` is manual (see [RELEASE_PROCEDURE.md](RELEASE_PROCEDURE.md)). None runs the e2e or live suites. The workflows have not been run on GitHub yet.
+CI: `ci.yml` runs `npm ci`, `npm run lint`, `npm test`, the e2e smoke test (under Xvfb) and the licence check on Ubuntu, and lint, `npm test` and the e2e smoke test on `windows-2022`; `security.yml` runs `npm audit` (runtime dependencies fail on high severity) and gitleaks; `build.yml` runs the unit tests and builds on Windows and Linux, and on Windows installs, runs and uninstalls the Squirrel build (`test/e2e/windows-install.mjs`, only for a throwaway machine); `release.yml` builds the Linux release from a tag (see [RELEASE_PROCEDURE.md](RELEASE_PROCEDURE.md)). None runs the live suite.
 
 ## Packaging
 
@@ -52,4 +52,4 @@ CI: `ci.yml` runs `npm ci`, `npm run lint`, `npm test` and the licence check on 
 
 ## Known gaps for developers
 
-No type-checker is configured. There is no Windows build. The e2e suite was not run for this documentation (it opens a window); the commands above for `npm ci`, `npm test`, `npm run lint`, `npm run licenses` and `npm run notices` were run in a fresh clone.
+No type-checker is configured. There is no Windows release; Windows is tested only in CI (see [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)). The e2e suite was not run for this documentation (it opens a window); the commands above for `npm ci`, `npm test`, `npm run lint`, `npm run licenses` and `npm run notices` were run in a fresh clone.
