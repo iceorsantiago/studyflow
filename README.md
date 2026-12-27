@@ -67,7 +67,7 @@ Version 0.1.0 (package.json) · Linux x64 supported, Windows experimental · lic
 
 ## Build from source
 
-Per user, no sudo (Node 22 or newer):
+Per user, no sudo (Node 22.13 or newer):
 
 ```bash
 ./install.sh        # npm ci, unit tests, package, install to ~/.local; adds it to the app launcher
@@ -85,7 +85,7 @@ There is no Windows release yet. CI installs, runs and uninstalls the Windows bu
 **Option 2: build it on Windows yourself.**
 
 ```powershell
-# Needs Git and Node.js 22 or newer
+# Needs Git and Node.js 22.13 or newer, e.g. winget install OpenJS.NodeJS.24 (CI builds on Node 24 and 26)
 git clone <repository-url> studyflow
 cd studyflow
 npm ci

@@ -101,5 +101,8 @@ Unsupported and untested.
 ## If you want to try
 
 Download the `studyflow-windows-2022` artifact of a green `build` run (Actions tab) and run `StudyFlow-Setup.exe`, or
-build it yourself: install Node 22+, then `npm ci` and `npm run make` (or `npx electron .` to run from the checkout).
+build it yourself: install Node.js 22.13 or newer, then `npm ci` and `npm run make` (or `npx electron .` to run from the
+checkout). The `build` workflow makes the Windows installer on Node 24 and on Node 26. To get Node 24, the version CI
+tests most, run `winget install OpenJS.NodeJS.24`; `winget install OpenJS.NodeJS.LTS` follows the current LTS line and
+installs Node 26 at the time of writing, which works as well.
 Please report what breaks, with the checklist above.

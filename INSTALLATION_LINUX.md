@@ -6,7 +6,7 @@ Supported: Linux x86_64. Developed and tested on Debian 13 with a Wayland sessio
 
 | Need | Why |
 |---|---|
-| Node.js 22 or newer (24 LTS recommended; `package.json` engines `>=22`) | build and tests. Debian's own `nodejs` may be too old; use fnm, nvm or NodeSource. |
+| Node.js 22.13 or newer (24 recommended, what CI uses; `package.json` engines `>=22.13.0`) | build and tests. Debian's own `nodejs` may be too old; use fnm, nvm or NodeSource. |
 | A system keyring with the Secret Service API (gnome-keyring, KWallet) and `libsecret-1-0` | saving API keys and encrypting the data file. Without it the app still runs, but refuses to save keys (use `.env`) and cannot encrypt. |
 | `cmake` and a C++ compiler | only for building the local voice engine (once). Optional. |
 | PipeWire or PulseAudio, a microphone | voice typing. Optional. |

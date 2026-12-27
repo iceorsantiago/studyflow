@@ -10,7 +10,7 @@ Thanks for helping. StudyFlow is pre-release and the project is deliberately con
 
 ## Set up and test
 
-- Node 22 or newer (24 LTS recommended, for example with fnm), then `npm ci`.
+- Node 22.13 or newer (`engines` in `package.json`; 24 recommended, for example with fnm, which is what CI uses; the Windows build is also checked on 26), then `npm ci`.
 - `npm test` runs the unit tests (headless, a few seconds). `npm run lint` must be clean.
 - `./test.sh e2e` drives the real app in a throwaway HOME with mock AI servers. It needs a display: run it from a desktop session, or install `xvfb` and it uses `xvfb-run` (CI does this on every push).
 - `npm run format` (Prettier) is not enforced yet and would rewrite most files; do not reformat code you are not changing.

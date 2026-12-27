@@ -1,5 +1,7 @@
 # Builds the packaged app on Windows and Linux and keeps the output as workflow artifacts (not published).
 # On Windows it also installs the Squirrel build, runs it and uninstalls it (test/e2e/windows-install.mjs).
+# Windows is also built on Node 26 (what `winget install OpenJS.NodeJS.LTS` installs now), so a dependency that breaks
+# on newer Node shows up here; that job keeps no artifact and skips the install test.
 name: build
 on: [push, pull_request, workflow_dispatch]
 permissions:
@@ -10,11 +12,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-2022, ubuntu-24.04]
+        node: [24]
+        include:
+          - { os: windows-2022, node: 26 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24, cache: npm }
+        with: { node-version: '${{ matrix.node }}', cache: npm }
       - run: npm ci
       - name: Tools for the .deb maker
         if: runner.os == 'Linux'
@@ -22,9 +27,10 @@ jobs:
       - run: npm test
       - run: npm run make
       - name: Install, run and uninstall the Squirrel build (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && matrix.node == 24
         run: node test/e2e/windows-install.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.node == 24
         with:
           name: studyflow-${{ matrix.os }}
           path: out/make/**

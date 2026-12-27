@@ -10,12 +10,13 @@ Version numbers start at 0.1.0, the first public version. Sections titled "Impor
 - **Fixed: uninstalling would have deleted your data.** Data, keys, backups and logs were kept in `%LOCALAPPDATA%\studyflow`, which Windows treats as the same folder as the app's install folder `%LOCALAPPDATA%\StudyFlow`; the Squirrel uninstaller deletes that folder. Machine-local data now lives in `%LOCALAPPDATA%\studyflow-data`. No Windows build was ever released, so nothing moves.
 - **Fixed: "Start at sign-in" did not start the app.** The command written to the registry passed `"studyflow.exe"` with its quotes to Update.exe, which then exited with an error.
 - **Fixed: text could not be extracted from any PDF on Windows** ("Invalid factory url").
+- **Fixed: `npm run make` failed on Windows with Node.js 25 or newer** ("The property 'options.recursive' is no longer supported") while making the zip. The zip maker's `cross-zip` dependency is now 4.1.0, which no longer calls `fs.rmdir` with `recursive`. The `build` workflow now also makes the Windows build on Node 26, and the required Node version is stated as 22.13 or newer, Electron Forge 8's minimum.
 - CI now runs the unit tests and the end-to-end smoke test on `windows-2022`, and installs the Squirrel build silently, runs it for 15 seconds with an isolated data folder, checks the shortcuts and the sign-in entry, and uninstalls it, checking that the data stays. See [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md) for what is proven and what still needs a person on Windows 11.
 
-## [0.1.0] - 2026-12-22
 ### Fixed
 - The Home hero is at most 1040 px wide (it was 1160 px), so on a wide or maximised window it is centred and stays about 300 px tall instead of growing past 330 px (seen on a 1920 x 1080 screen at 125 percent scaling).
 
+## [0.1.0] - 2026-12-22
 
 The first public version of StudyFlow (Linux x64, MIT licence). The packages are not signed; check them against `SHA256SUMS.txt`. Everything below this section is the imported baseline: history of the code this project started from, before it had its own version numbers.
 
