@@ -56,7 +56,7 @@ Only `file://` pages get microphone access, and only for audio. Other permission
 - No code signing and no reproducible-build proof. The manual release workflow produces SHA-256 checksums and a CycloneDX SBOM next to `THIRD_PARTY_NOTICES.txt` (see [RELEASE_PROCEDURE.md](RELEASE_PROCEDURE.md)), but that workflow has not been run yet. No third-party penetration test, no fuzzing.
 - Several files are never encrypted even when data encryption is on (`calendar.ics`, `bar.json`, logs, `ui.json`, backup exports,
   model registry, temporary voice files). The `.corrupt-*`, `.before-repair-*` and `.set-aside-*` copies are sealed like the main file. See [ENCRYPTION.md](ENCRYPTION.md).
-- Windows behaviour is unverified; the keyring and path assumptions are Linux ones ([INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)).
+- On Windows, API keys are sealed with DPAPI (Electron `safeStorage`) and data files rely on the per-user profile folder permissions instead of `0600`/`0700` modes. This is tested in CI and was checked by hand on Windows 11, but less thoroughly than on Linux ([INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)).
 - The end-to-end security checks in `test/e2e/smoke.mjs` (navigation blocking, file-access limits) were not re-run by the
   author of this document, because they start Electron. The unit tests for consent, schedule fetching, the store and the cloud
   clients (`test/unit/consent.test.cjs`, `schedule-fetch.test.cjs`, `store.test.cjs`, `llm.test.cjs`) were run on

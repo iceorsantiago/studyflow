@@ -3,26 +3,38 @@
 [![ci](https://github.com/iceorsantiago/studyflow/actions/workflows/ci.yml/badge.svg)](https://github.com/iceorsantiago/studyflow/actions/workflows/ci.yml)
 [![security](https://github.com/iceorsantiago/studyflow/actions/workflows/security.yml/badge.svg)](https://github.com/iceorsantiago/studyflow/actions/workflows/security.yml)
 [![build](https://github.com/iceorsantiago/studyflow/actions/workflows/build.yml/badge.svg)](https://github.com/iceorsantiago/studyflow/actions/workflows/build.yml)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows-informational)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
+**A private, local-first study and time command center for students, for Linux and Windows.** Track your time honestly, see your timetable, deadlines, grades and goals in one place, and turn a spoken or typed paragraph about your day into records you review before they are saved. Everything stays on your computer: there is no account and no telemetry, the AI can run locally with Ollama, and a cloud AI (Gemini or Claude) is used only after you turn it on and add your own key.
+
 ![Demo with made-up sample data: a typed note ("This morning I studied Sample Course A from 9 to 11, and I have a Sample Course B quiz on Thursday at 10") is read by the local AI, reviewed and registered; the quiz moves to Thursday 10:00 in Your Week, then a subject page shows the grade against the pass mark](docs/demo.gif)
 
-<details><summary>Home screen (sample data)</summary>
+| Home | Your Week |
+|---|---|
+| ![StudyFlow home screen with sample data](assets/screenshots/home.png) | ![Your Week page with sample data](assets/screenshots/your-week.png) |
 
-![StudyFlow home screen with sample data](assets/screenshots/home.png)
+Screenshots and the demo use the app's synthetic sample profile ([DEMO_MODE.md](DEMO_MODE.md)); no real data. The demo was recorded with `node scripts/record-demo.mjs` (local Ollama, `qwen2.5:7b`; the model's thinking time is cut).
 
-</details>
-
-<details><summary>Your Week (sample data)</summary>
-
-![Your Week page with sample data](assets/screenshots/your-week.png)
-
-</details>
+Version 0.2.0 · Linux x64 and Windows x64 · licence: [MIT](LICENSE) · [CHANGELOG](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
 ## Download and install
 
-Linux x64. Get the files from the [latest release](https://github.com/iceorsantiago/studyflow/releases/latest) and check them first (the packages are not signed):
+Get the files from the [latest release](https://github.com/iceorsantiago/studyflow/releases/latest):
+
+| Platform | Files | Install |
+|---|---|---|
+| **Linux x64** | `studyflow_0.2.0_amd64.deb` (Debian, Ubuntu), `StudyFlow-0.2.0-x64.AppImage` (any distribution), `StudyFlow-linux-x64-0.2.0.zip` | [Install on Linux](#install-on-linux) |
+| **Windows x64** | `StudyFlow-0.2.0-Setup.exe` (installer, per user), `StudyFlow-win32-x64-0.2.0.zip` | [Install on Windows](#install-on-windows) |
+
+The files are **not signed**. Every release has a `SHA256SUMS.txt`; check your download against it before you install (commands below for each platform). Releases are built and tested by CI on both platforms and published by hand.
+
+> **Status.** Early version (0.x). New profiles start empty, with the Academic, Tasks and calendar, and Well-being modules on; you set up your own on first run, or import a setup file (Settings > Your setup). See [Status and known limitations](#status-and-known-limitations).
+
+### Install on Linux
+
+Check the files first:
 
 ```bash
 sha256sum -c SHA256SUMS.txt --ignore-missing
@@ -31,7 +43,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 **Debian, Ubuntu and derivatives (.deb)**, system-wide:
 
 ```bash
-sudo apt install ./studyflow_0.1.0_amd64.deb   # installs to /usr/lib/studyflow and adds StudyFlow to the app menu
+sudo apt install ./studyflow_0.2.0_amd64.deb   # installs to /usr/lib/studyflow and adds StudyFlow to the app menu
 studyflow
 sudo apt remove studyflow                      # uninstall; your data in ~/.local/share/studyflow is kept
 ```
@@ -39,152 +51,153 @@ sudo apt remove studyflow                      # uninstall; your data in ~/.loca
 **Any distribution (AppImage)**, no install:
 
 ```bash
-chmod +x StudyFlow-0.1.0-x64.AppImage
-./StudyFlow-0.1.0-x64.AppImage
+chmod +x StudyFlow-0.2.0-x64.AppImage
+./StudyFlow-0.2.0-x64.AppImage
 ```
 
 - It needs FUSE 2 (`libfuse2`, called `libfuse2t64` on Ubuntu 24.04). Without it, run it with `--appimage-extract-and-run`.
 - Electron's sandbox needs unprivileged user namespaces in an AppImage (there is no setuid `chrome-sandbox`). Debian allows them (checked on Debian 13). Ubuntu 23.10 and newer restrict them through AppArmor, which usually stops Electron AppImages from starting (not tested here): prefer the `.deb` there, or start the AppImage with `--no-sandbox`, which turns the sandbox off.
 - It does not add a menu entry by itself. Delete the file to remove it.
 
-The `.deb`, the AppImage and `./install.sh` all use the same data folders, so you can switch between them. Updating: install the newer `.deb` or use the newer AppImage; data is upgraded in place after a snapshot. Building from source is described [below](#build-from-source).
+**Zip**: unzip it anywhere and run `studyflow` inside the folder (the same sandbox note as the AppImage applies).
 
-**Engineering highlights**
+The `.deb`, the AppImage, the zip and `./install.sh` all use the same data folders, so you can switch between them. Local AI: install [Ollama](https://ollama.com); voice typing builds whisper.cpp once on your computer. Full setup: [INSTALLATION_LINUX.md](INSTALLATION_LINUX.md).
 
-- **Local-first Electron app**: sandboxed renderer, a validated preload bridge, API keys sealed by the system keyring, optional encryption of the data file, daily snapshots and a recovery screen
-- **Privacy enforced in code**: cloud AI (Claude, Gemini) is refused by the main process until the user consents; private reflections go only to the local Ollama model
-- **464 unit tests** run headless with mock HTTP servers for every AI provider, and a 99-check end-to-end smoke test drives the real app under Xvfb; ESLint clean; licence check over everything that ships
-- **CI/CD**: tests, lint, `npm audit` and gitleaks on every push (security checks also weekly), actions pinned by commit SHA; a Windows and Linux build matrix; a `v*` tag builds the Linux packages and drafts a release with SHA-256 sums and a CycloneDX SBOM
-- **Packaging**: Debian `.deb` and AppImage (Electron Forge, pinned AppImage runtime), a per-user `install.sh`, and a `doctor.sh` health check
+### Install on Windows
 
-Screenshots and the demo use the app's synthetic sample profile ([DEMO_MODE.md](DEMO_MODE.md)); no real data. The demo was recorded with `node scripts/record-demo.mjs` (local Ollama, `qwen2.5:7b`; the model's thinking time is cut).
+Windows 10 or 11, x64. Tested in CI on Windows Server 2022 and by hand on Windows 11; Windows 10 is not tested.
 
-A local-first study and time command center for students (Linux desktop): track your time honestly, see your timetable, deadlines, grades and goals in one place, and turn a spoken or typed paragraph about your day into reviewed records.
+1. Download `StudyFlow-0.2.0-Setup.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/iceorsantiago/studyflow/releases/latest).
+2. Check the download in PowerShell, in the download folder. It prints `True` when the file is intact:
 
-Version 0.1.0 (package.json) · Linux x64 supported, Windows experimental · licence: [MIT](LICENSE) · [CHANGELOG](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
+   ```powershell
+   $sum = (Select-String -Path .\SHA256SUMS.txt -SimpleMatch 'StudyFlow-0.2.0-Setup.exe').Line.Split(' ')[0]
+   (Get-FileHash .\StudyFlow-0.2.0-Setup.exe -Algorithm SHA256).Hash -eq $sum
+   ```
 
-> **Status.** Pre-release and unsigned. New profiles start with no subjects, classes or goals and with the Academic, Tasks and calendar, and Well-being modules on; you set up your own on first run, or import a setup file (Settings > Your setup). See [Status and known limitations](#status-and-known-limitations) below.
+3. Run the installer. Because it is not signed, Windows SmartScreen shows "Windows protected your PC": choose **More info** (the publisher shows as unknown), then **Run anyway**.
 
-## Build from source
+It installs for your Windows account only, with no administrator rights, into `%LOCALAPPDATA%\StudyFlow`, opens StudyFlow and adds it to the Start menu and the Desktop. The zip is the same app without an installer: unzip it and run `studyflow.exe`.
 
-Per user, no sudo (Node 22.13 or newer):
+- **Your data** lives in `%LOCALAPPDATA%\studyflow-data` (records, backups, saved keys, logs) and `%APPDATA%\studyflow` (browser-engine profile, optional `.env` settings). Saved API keys are encrypted with your Windows account (DPAPI).
+- **Uninstall** from Settings > Apps > Installed apps. It removes the app and its shortcuts and **keeps your data** folders. To remove your data too, use Settings > Delete all my data in StudyFlow first, then delete the two folders.
+- **Start at sign-in**: turn it on in StudyFlow's Settings; it starts hidden in the tray.
+- **AI**: install [Ollama](https://ollama.com) for local AI (StudyFlow finds it in its default folder or on `Path`), or add a Gemini or Claude key in Settings > Open AI setup. **Voice typing** needs a `whisper-cli.exe` from the whisper.cpp releases, chosen in Settings.
+- **Known limits**: Ollama, voice typing and starting at sign-in after a real restart are less tested on Windows than on Linux. The `.sh` helper scripts are Linux-only.
 
-```bash
-./install.sh        # npm ci, unit tests, package, install to ~/.local; adds it to the app launcher
-studyflow     # or open "StudyFlow" from the launcher
-```
+Details, what has been tested by hand and what is still open: [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md).
 
-Build the packages yourself: `npm ci && npm run make` writes the `.deb`, AppImage and zip under `out/make/` (needs `dpkg`, `fakeroot` and `squashfs-tools`; the AppImage runtime is downloaded once at a pinned version and checked). `npm run make:deb` and `npm run make:appimage` build one of them.
+### Updating
 
-### Windows (experimental, untested)
+There is no automatic update on either platform. On Linux, install the newer `.deb` over the old one, use the newer AppImage, or run `./install.sh` again from newer source. Data is upgraded in place after a copy is kept in `snapshots/`.
 
-There is no Windows release yet. CI installs, runs and uninstalls the Windows build on Windows Server 2022, but nobody has tested it on a Windows 10 or 11 desktop, so treat this as a best-effort path and please report what breaks.
-
-**Option 1: get the installer from GitHub Actions (no Windows machine needed to build).** In your copy of the repository open the **Actions** tab, run the **Build** workflow (it builds on `windows-2022` and `ubuntu-24.04`), then download the `StudyFlow-Setup.exe` (or the zip) from the run's artifacts, and run it on Windows. It installs per user and needs no administrator rights.
-
-**Option 2: build it on Windows yourself.**
-
-```powershell
-# Needs Git and Node.js 22.13 or newer, e.g. winget install OpenJS.NodeJS.24 (CI builds on Node 24 and 26)
-git clone <repository-url> studyflow
-cd studyflow
-npm ci
-npm run make      # Squirrel installer and zip under out\make
-npx electron .    # or just run it from the checkout
-```
-
-Notes: the installer is unsigned, so Windows SmartScreen warns ("More info", then "Run anyway"). Your data lives in `%LOCALAPPDATA%\studyflow-data`. The `.sh` helper scripts are Linux-only. Voice typing needs a `whisper-cli.exe` you pick yourself, and local AI needs Ollama installed from ollama.com. Details and known gaps: [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md).
-
-**Updating:** there is no automatic update. Install the newer `.deb` over the old one, or run `./install.sh` again from the newer source; your data in `~/.local/share/studyflow` is kept and upgraded in place (a copy is kept in `snapshots/` first).
-
-**First run:** a short setup asks for your name, the modules you want (none is on until you tick it), term dates, grade scale, subjects and weekly timetable (all optional), then a short tour (about two minutes, skippable, replayable from Help or Home) and an offer to set up the AI. Closing the setup window does not count as finishing it: Home shows "Finish setting up" until you finish or choose Skip setup. Settings > Your setup can import or export the whole setup as a file.
-
-From the checkout, without installing: `./run.sh`. To check the environment: `./doctor.sh`. Full setup, including Ollama and voice typing: [INSTALLATION_LINUX.md](INSTALLATION_LINUX.md).
-
-## What it does
+## Features
 
 - **Two ways to log.** The bar at the bottom starts a timer with one tap (your five most-used categories) and holds pause, switch and finish. Or **tell me**: the box on Home, the microphone in the top bar (Ctrl+Shift+M), or the `--speak` command-line flag, which you can bind to a key in your desktop (`studyflow --speak`).
 - **Home** fits on one screen: today's live timeline (countdown, now-line), the speak box, the next deadline and this week's study hours.
 - **Day Journal**: what you say becomes activities, attended or skipped classes, tasks with real due dates, plans, cancellations, corrections and learning notes. Uncertain updates open a review; clear ones are added with a short "Added: … · Undo". When I ask "what time?", just say the time next. Removing an entry undoes everything it did.
 - **Your Week**: the next seven days; drag a plan or a task to another day.
 - **Smart deadlines**: "I have a networks quiz on Thursday at 10" becomes one quiz with its subject, date, time, priority and details. Saying it again updates it (moved, done, cancelled) instead of adding a second one. Deadlines show in a "Coming up" card on Home (with a banner for an exam, quiz or presentation today or tomorrow), in Your Week and on the day schedule, with reminders 3 days before, the day before and on the day for important ones.
-- **Well-being** (its own page): **Check-in & Reflect** (a daily check-in and a private conversation answered only by the AI on this computer), **About me** ("Right now I feel…" buttons, "Tell me about yourself", what the AI knows about you) and **Patterns** (mood and stress over time, and what goes with them).
-- **Projects & organizations**: clubs, associations, events and projects tracked like subjects (time, tasks, goals) without grades, with your role and other names ("CCC").
-- **Voice typing** on this computer (Whisper; "Accurate" runs on the GPU), automatic English/Spanish; every review shows what it heard and takes spoken corrections. Optional OpenAI transcription for the journal.
 - **Your Subjects**: one page per subject with the grade, **what you need on the remaining weight to pass**, assessments, study time, learning notes, spaced reviews and course materials. "Plan study blocks" finds free time before the next assessment.
 - **Spaced review**: something you found hard comes back as 20-minute reviews 1, 3 and 7 days later.
 - **Goals** measure themselves (study hours, grades, tasks done). **Reports** compare planned and actual time, show the last four weeks and keep the **weekly review** the local AI drafts on Sunday evening.
-- **Morning brief and evening check-in** notifications (outside quiet hours).
-- **Calendar file and bar widget**: `calendar.ics` for calendar apps, and a `bar.json` status file that a status-bar widget can read.
-- **AI providers** (Settings > Open AI setup): **Ollama** (local; the assistant downloads a model with progress, `qwen2.5:7b` recommended), **Gemini**, or **Claude**, with a built-in **Quick test**.
-- **Calendar import** (Planner): `.ics` files with all-day events, daily/weekly/monthly repeats, time zones; a preview first, no duplicates on re-import, Undo after.
+- **Well-being** (its own page): **Check-in & Reflect** (a daily check-in and a private conversation answered only by the AI on this computer), **About me** ("Right now I feel…" buttons, "Tell me about yourself", what the AI knows about you) and **Patterns** (mood and stress over time, and what goes with them).
+- **Projects & organizations**: clubs, associations, events and projects tracked like subjects (time, tasks, goals) without grades, with your role and other names ("CCC").
+- **Voice typing** on this computer (Whisper; "Accurate" runs on the GPU), automatic English/Spanish; every review shows what it heard and takes spoken corrections. Optional OpenAI transcription for the journal.
+- **AI providers** (Settings > Open AI setup): **Ollama** (local; the assistant downloads a model with progress, `qwen2.5:7b` recommended), **Gemini**, or **Claude**, with a built-in **Quick test**. A read-only **hardware check** shows which local models fit your machine.
+- **Calendar import** (Planner): `.ics` files with all-day events, daily/weekly/monthly repeats, time zones; a preview first, no duplicates on re-import, Undo after. **Calendar export**: a `calendar.ics` for calendar apps, and a `bar.json` status file a status-bar widget can read.
+- **Morning brief and evening check-in** notifications (outside quiet hours); start at sign-in, hidden in the tray.
 - **Every record can be edited or deleted** (subjects can also be archived), with a confirmation and Undo.
+- **First run and tour**: a six-step setup (name, term and grades, subjects, timetable, modules, finish) and a nine-step tour. Escape does not finish setup; Home keeps a "Finish setting up" banner until you finish or skip, and "Take the tour" is on Home and in Help.
+- **Modules** (Settings, and the first-run setup): Academic, Fitness, Career, Technical learning, Well-being and personal growth, and Tasks and calendar. Pages and Home cards of a module that is off are hidden and your records stay.
+- **Your data, your call**: Backup now (a plain JSON file), Restore, optional encryption of the data file, daily snapshots, a recovery screen, and **Delete all my data** (type `DELETE EVERYTHING`; not a secure wipe, and it leaves your exported backups, your course-materials folder and the Electron profile/`.env` folder).
+- **Accessibility**: skip link, per-page titles with focus moved to the heading, named nav buttons, visible focus on toggles, focusable info tips, persistent error messages, text size up to 200%. Not yet tested with a real screen reader.
 - **Cats**: two small cartoon cats. They react to the timer, deadlines and goals, perk up while you speak and wander when you leave the app alone.
-- **What's new:** the first-run setup and tour, useful defaults (Your Subjects, Planner, Semester, Your Week, Tasks, Calendar and Well-being visible from the start), a Support button in Help that works even with Well-being off, no network request at launch, and a lighter animated Home. See [CHANGELOG.md](CHANGELOG.md).
-- **First run and tour:** a six-step setup (name, term and grades, subjects, timetable, modules, finish) and a nine-step tour. Escape does not finish setup; Home keeps a "Finish setting up" banner until you finish or skip, and "Take the tour" is on Home and in Help.
-- **Modules** (Settings, and the first-run setup): Academic, Fitness, Career, Technical learning, Well-being and personal growth, and Tasks and calendar. A new profile starts with Academic, Tasks and calendar, and Well-being on (the setup wizard pre-ticks them and you can untick them); Fitness, Career and Technical learning are off until you tick them; pages and Home cards of a module that is off are hidden and your records stay. A profile saved before modules existed keeps everything on.
-- **Hardware check** (AI setup and Settings): read-only. It shows your CPU, RAM, GPU and free disk, whether Ollama is running, which installed models fit, and a plain-language tier. It installs and downloads nothing.
-- **Delete all my data** (Settings): after you type `DELETE EVERYTHING`, it empties StudyFlow's data and state folders (data file, copies, keys, voice engine, logs, bar file). It is not a secure wipe, and it leaves your exported backups, your course-materials folder and the Electron profile/`.env` in `~/.config/studyflow`.
-- **Time zone**: imported schedules use your system time zone; no zone is hard-coded.
-- **Accessibility**: skip link, per-page titles with focus moved to the heading, named nav buttons, visible focus on toggles, focusable info tips, persistent error messages. Not yet tested with a real screen reader; some items remain open.
-- **Help** collects the rules the app follows (review before saving, grades, privacy).
+
+## Tech stack and engineering
+
+- **Desktop app**: Electron 45 on Node.js (22.13 or newer), plain JavaScript, HTML and CSS with no front-end framework. A sandboxed renderer with `contextIsolation` and a strict Content Security Policy talks to the main process only through a small preload bridge that validates every request. Electron fuses turn off running as Node, `NODE_OPTIONS` and `--inspect`, and enable asar integrity checks.
+- **AI**: local models through [Ollama](https://ollama.com), or Google Gemini and Anthropic Claude with your own key; local speech-to-text with whisper.cpp, optional OpenAI transcription. Cloud calls are refused by the main process until you consent; private reflections go only to the local model.
+- **Documents**: pdf.js, mammoth (`.docx`) and SheetJS read your course materials and schedules on your computer.
+- **Security and privacy**: no telemetry or analytics; API keys sealed by the operating system (Windows DPAPI, the Secret Service keyring on Linux, through Electron `safeStorage`) and never sent to the page; optional encryption of the data file; key-like strings masked in logs.
+- **Tests**: 465 unit tests (`node:test`, headless, with mock HTTP servers for every AI provider) and an end-to-end smoke test that drives the real app over the DevTools protocol (about 100 checks), both run on **Linux and Windows** on every push. On Windows, CI also installs the Squirrel installer silently, runs the installed app, checks the shortcuts and the sign-in entry, and uninstalls it, checking that your data stays.
+- **CI/CD** (GitHub Actions, every action pinned by commit SHA): tests, ESLint, `npm audit`, gitleaks and a licence check over everything that ships; a Linux and Windows build matrix (Windows on Node 24 and 26). A `v*` tag builds the Linux packages and the Windows installer, writes SHA-256 checksums and a CycloneDX SBOM, and drafts a release that a person reviews and publishes.
+- **Packaging**: Electron Forge: Debian `.deb`, AppImage (pinned, checksum-verified runtime) and zip for Linux; a per-user Squirrel installer and zip for Windows; plus a per-user `install.sh` and a `doctor.sh` health check on Linux.
+
+## Build from source
+
+**Linux**, per user, no sudo (Node 22.13 or newer):
+
+```bash
+./install.sh        # npm ci, unit tests, package, install to ~/.local; adds it to the app launcher
+studyflow           # or open "StudyFlow" from the launcher
+```
+
+Build the packages yourself: `npm ci && npm run make` writes the `.deb`, AppImage and zip under `out/make/` (needs `dpkg`, `fakeroot` and `squashfs-tools`; the AppImage runtime is downloaded once at a pinned version and checked). `npm run make:deb` and `npm run make:appimage` build one of them. From the checkout, without installing: `./run.sh`. To check the environment: `./doctor.sh`. Full setup, including Ollama and voice typing: [INSTALLATION_LINUX.md](INSTALLATION_LINUX.md).
+
+**Windows** (PowerShell):
+
+```powershell
+# Needs Git and Node.js 22.13 or newer, e.g. winget install OpenJS.NodeJS.24 (CI builds on Node 24 and 26)
+git clone https://github.com/iceorsantiago/studyflow.git
+cd studyflow
+npm ci
+npm run make      # Squirrel installer and zip under out\make
+npx electron .    # or just run it from the checkout
+```
+
+**First run:** a short setup asks for your name, the modules you want, term dates, grade scale, subjects and weekly timetable (all optional), then a short tour (about two minutes, skippable, replayable from Help or Home) and an offer to set up the AI. Closing the setup window does not count as finishing it: Home shows "Finish setting up" until you finish or choose Skip setup. Settings > Your setup can import or export the whole setup as a file.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `./install.sh` | install or update the app for your user (`--dev-only`: dependencies only; `--uninstall`: remove it, data kept) |
-| `./run.sh` | start from the checkout (development) |
-| `./test.sh` | unit tests + end-to-end smoke test (`unit`, `e2e`, or `live` for the checks against your real Ollama) |
-| `./doctor.sh` | check Node, data, keyring, Ollama and model, voice engine, microphone |
-| `npm test` | unit tests only (no Electron window, no network) |
+| `npm test` | unit tests only (no Electron window, no network), Linux and Windows |
+| `npm run test:e2e` | end-to-end smoke test (opens the app with a throwaway profile) |
 | `npm run lint` | ESLint over the whole repository |
-| `npm run make:deb` | build the Debian package |
+| `npm run make` | build the packages for the platform you are on |
 | `npm run licenses` / `npm run notices` | check the licences of everything that ships / regenerate THIRD_PARTY_NOTICES.txt |
+| `./install.sh` | Linux: install or update the app for your user (`--dev-only`: dependencies only; `--uninstall`: remove it, data kept) |
+| `./run.sh` | Linux: start from the checkout (development) |
+| `./test.sh` | Linux: unit tests + end-to-end smoke test (`unit`, `e2e`, or `live` for the checks against your real Ollama) |
+| `./doctor.sh` | Linux: check Node, data, keyring, Ollama and model, voice engine, microphone |
 
 ## Where things live
 
-| What | Where |
-|---|---|
-| Your data | `~/.local/share/studyflow/studyflow-data.json` (+ `.bak`, and `snapshots/`, one per day for 7 days; optionally encrypted with your keyring) |
-| Calendar for calendar apps | `~/.local/share/studyflow/calendar.ics` |
-| Bar status file | `~/.local/state/studyflow/bar.json` |
-| Saved API keys (encrypted by the keyring) | `~/.local/share/studyflow/keys/` |
-| Voice engine and model | `~/.local/share/studyflow/voice/` |
-| Logs | `~/.local/state/studyflow/logs/main.log` |
-| Optional settings | `~/.config/studyflow/.env` (see [.env.example](.env.example)) |
-| Electron profile and caches | `~/.config/studyflow/` |
-| Course materials (default) | `~/Documents/Course materials` (change it with Settings > Choose folder, or `SF_MATERIALS_DIR`); the app only reads files inside the folder you chose |
+| What | Linux | Windows |
+|---|---|---|
+| Your data (+ `.bak`, and `snapshots/`, one per day for 7 days; optionally encrypted) | `~/.local/share/studyflow/studyflow-data.json` | `%LOCALAPPDATA%\studyflow-data\data\studyflow-data.json` |
+| Calendar for calendar apps | `~/.local/share/studyflow/calendar.ics` | `%LOCALAPPDATA%\studyflow-data\data\calendar.ics` |
+| Saved API keys (encrypted by the keyring / DPAPI) | `~/.local/share/studyflow/keys/` | `%LOCALAPPDATA%\studyflow-data\data\keys\` |
+| Voice engine and model | `~/.local/share/studyflow/voice/` | `%LOCALAPPDATA%\studyflow-data\data\voice\` |
+| Logs and bar status file | `~/.local/state/studyflow/` | `%LOCALAPPDATA%\studyflow-data\state\` |
+| Optional settings `.env`, Electron profile and caches | `~/.config/studyflow/` | `%APPDATA%\studyflow\` |
+| The app itself | `/usr/lib/studyflow` (`.deb`) | `%LOCALAPPDATA%\StudyFlow` |
+| Course materials (default) | `~/Documents/Course materials` | `Documents\Course materials` |
 
-Backup: use **Settings > Backup now**, which exports a plain JSON file; keep it somewhere safe. Restore: Settings > Restore backup.
-Copying `~/.local/share/studyflow/` is a backup only while "Encrypt the data file" is **off**. With encryption on, that folder's data opens only with the key in `keys/data-key.bin`, which is itself sealed by this computer's keyring, so a copied folder will not open on another computer or after a keyring reset. Use the JSON export to move data between computers.
-If the data file cannot be read (damaged, from a newer version, or encrypted without its key), the app shows a recovery screen and saves nothing until you choose: restore a daily snapshot, restore a JSON backup, or start empty while keeping the old files.
+Change the materials folder with Settings > Choose folder (or `SF_MATERIALS_DIR`); the app only reads files inside the folder you chose. See [.env.example](.env.example) for the optional settings.
+
+Backup: use **Settings > Backup now**, which exports a plain JSON file; keep it somewhere safe. Restore: Settings > Restore backup. Copying the data folder is a backup only while "Encrypt the data file" is **off**: with encryption on, the data opens only with the key in `keys/data-key.bin`, which is itself sealed by this computer's keyring (DPAPI on Windows), so a copied folder will not open on another computer or after a keyring reset. Use the JSON export to move data between computers, including between Linux and Windows. If the data file cannot be read (damaged, from a newer version, or encrypted without its key), the app shows a recovery screen and saves nothing until you choose: restore a daily snapshot, restore a JSON backup, or start empty while keeping the old files.
 
 ## Privacy
 
 - No account, telemetry or analytics exist in the code. A cloud AI is used only if you choose it and add your own key; the "remote processing" consent is enforced in the main process (OpenAI voice also needs its own speech consent), and the Gemini backup and "process when I stop" are off for new profiles (see [NETWORK_ACTIVITY.md](NETWORK_ACTIVITY.md)).
 - Reflections never leave this computer: they go only to the local Ollama model, never to Claude or Gemini, whatever the AI settings say. Without a local model they are saved with no reply.
-- API keys are encrypted with the system keyring (Electron safeStorage; the Secret Service on Linux) and only used by the app's main process; they are never sent to the page, and the logger masks key-like strings, bearer tokens and credential URL parameters.
-- See [PRIVACY.md](PRIVACY.md) for the full statement.
-- The UI loads no external fonts, analytics or scripts. The renderer is sandboxed; file access, notifications, the local Ollama endpoint, voice and cloud calls all go through a small preload bridge that validates every request.
-- `.env` files and API keys are git-ignored.
-
-## Honest limits
-
-- **Linux x64 only.** Developed and tested on Debian 13 (Wayland). Other Linux desktops are untested; Windows is planned but not built or tested ([INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)); macOS is not supported.
-- The 7B local model is good, not perfect: class attendance on busy days is its weakest point. That is why every record is reviewed before it is saved.
-- Voice typing quality depends on the microphone; edit the text before processing when it matters.
-- Weeks always start on Monday. Dragging a plan onto a day that is scrolled out of view was not verified; scroll the day into view first.
-- Reflect listens; it is not therapy and does not diagnose. The local 7B model's Spanish is sometimes slightly off. If you are in danger, call your local emergency number.
-- Course-document OCR, two-way calendar sync and PDF reports are not implemented. The phone calendar needs an exported .ics (there is no server).
+- API keys are encrypted with the operating system (Electron safeStorage: the Secret Service on Linux, DPAPI on Windows) and only used by the app's main process; they are never sent to the page, and the logger masks key-like strings, bearer tokens and credential URL parameters.
+- The UI loads no external fonts, analytics or scripts, and a fresh profile makes no network request at launch.
+- `.env` files and API keys are git-ignored. See [PRIVACY.md](PRIVACY.md) for the full statement.
 
 ## Status and known limitations
 
-- **Windows is untested.** CI builds a Windows package on every push, but it has never been run on a Windows machine and releases are Linux-only ([INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)).
-- **Packages are unsigned** (no signature or publisher identity); only the SHA-256 checksums in each release vouch for them. Releases are drafted by CI and published by hand.
-- **Package testing so far**: the 0.1.0 `.deb` was installed, started and removed in a clean Debian 13 container (no group/other-writable files, only `chrome-sandbox` setuid, data kept on removal), and the AppImage was started in that container and on a Debian 13 Wayland desktop. The `.deb` has not been installed on a real desktop, and neither package has been tried on Ubuntu or Fedora.
-- **The end-to-end suite needs a display**: CI runs it under Xvfb, and `./test.sh e2e` uses your desktop session or `xvfb-run`. The real keyring is only exercised with `SF_E2E_KEYRING=1`. The unit tests (`npm test`) run headless on any machine with Node 22+.
-- **Accessibility** is improved but not audited with a screen reader; the in-app text size goes up to 200%.
+- **Platforms**: Linux x64 and Windows x64. Linux is developed and tested on Debian 13 (Wayland); other distributions and desktops are untested. Windows is tested in CI on Windows Server 2022 on every push and was installed, used and uninstalled on a Windows 11 PC; Windows 10 is untested. macOS is not supported.
+- **Less tested on Windows**: local AI with Ollama, voice typing with whisper, starting at sign-in after a real restart, and the SmartScreen prompt for a build downloaded from a release. [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md) lists what has been checked and what is still open.
+- **Packages are unsigned** (no signature or publisher identity); only the SHA-256 checksums in each release vouch for them. Releases are drafted by CI and published by hand. There is no automatic update.
+- **Linux package testing so far**: the `.deb` was installed, started and removed in a clean Debian 13 container (no group/other-writable files, only `chrome-sandbox` setuid, data kept on removal), and the AppImage was started in that container and on a Debian 13 Wayland desktop. The `.deb` has not been installed on a real desktop, and neither package has been tried on Ubuntu or Fedora.
+- The 7B local model is good, not perfect: class attendance on busy days is its weakest point. That is why every record is reviewed before it is saved. Voice typing quality depends on the microphone; edit the text before processing when it matters.
+- Weeks always start on Monday. Dragging a plan onto a day that is scrolled out of view was not verified; scroll the day into view first.
+- Reflect listens; it is not therapy and does not diagnose. The local 7B model's Spanish is sometimes slightly off. If you are in danger, call your local emergency number.
+- Course-document OCR, two-way calendar sync and PDF reports are not implemented. The phone calendar needs an exported .ics (there is no server).
+- **Accessibility** is improved but not audited with a screen reader.
 - `npm run lint` reports no errors or warnings. `npm run format` (Prettier) is not enforced and would rewrite most files.
 - No external security audit; no network capture has been taken ([PRIVACY_REVIEW.md](PRIVACY_REVIEW.md)).
 
@@ -194,9 +207,9 @@ StudyFlow is by [iceorsantiago](https://github.com/iceorsantiago). It was built 
 
 ## More
 
-- [Semesters, the academic calendar and vacation mode](SEMESTER_AND_VACATION.md)
-
+- [INSTALLATION_LINUX.md](INSTALLATION_LINUX.md), [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md): full setup on each platform
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the app is built
+- [Semesters, the academic calendar and vacation mode](SEMESTER_AND_VACATION.md)
 - [PRIVACY_REVIEW.md](PRIVACY_REVIEW.md): each privacy claim checked against the code
 - [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), [DATA_PROCESSING.md](DATA_PROCESSING.md), [ENCRYPTION.md](ENCRYPTION.md), [NETWORK_ACTIVITY.md](NETWORK_ACTIVITY.md), [AI_AND_OLLAMA.md](AI_AND_OLLAMA.md), [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md)
-- [INSTALLATION_LINUX.md](INSTALLATION_LINUX.md), [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md), [DEVELOPMENT.md](DEVELOPMENT.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [RELEASE_PROCEDURE.md](RELEASE_PROCEDURE.md)
+- [DEVELOPMENT.md](DEVELOPMENT.md), [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [RELEASE_PROCEDURE.md](RELEASE_PROCEDURE.md)

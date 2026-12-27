@@ -6,15 +6,28 @@ Version numbers start at 0.1.0, the first public version. Sections titled "Impor
 
 ## [Unreleased]
 
-### Windows (not released yet; tested in CI on Windows Server 2022)
-- **Fixed: uninstalling would have deleted your data.** Data, keys, backups and logs were kept in `%LOCALAPPDATA%\studyflow`, which Windows treats as the same folder as the app's install folder `%LOCALAPPDATA%\StudyFlow`; the Squirrel uninstaller deletes that folder. Machine-local data now lives in `%LOCALAPPDATA%\studyflow-data`. No Windows build was ever released, so nothing moves.
-- **Fixed: "Start at sign-in" did not start the app.** The command written to the registry passed `"studyflow.exe"` with its quotes to Update.exe, which then exited with an error.
-- **Fixed: text could not be extracted from any PDF on Windows** ("Invalid factory url").
-- **Fixed: `npm run make` failed on Windows with Node.js 25 or newer** ("The property 'options.recursive' is no longer supported") while making the zip. The zip maker's `cross-zip` dependency is now 4.1.0, which no longer calls `fs.rmdir` with `recursive`. The `build` workflow now also makes the Windows build on Node 26, and the required Node version is stated as 22.13 or newer, Electron Forge 8's minimum.
-- CI now runs the unit tests and the end-to-end smoke test on `windows-2022`, and installs the Squirrel build silently, runs it for 15 seconds with an isolated data folder, checks the shortcuts and the sign-in entry, and uninstalls it, checking that the data stays. See [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md) for what is proven and what still needs a person on Windows 11.
+## [0.2.0] - YYYY-MM-DD
+
+StudyFlow now runs on Windows. This version adds a Windows x64 installer next to the Linux packages; nothing changes for Linux users except the fix below. The files are not signed; check them against `SHA256SUMS.txt`.
+
+### Added
+- **Windows x64 download**: `StudyFlow-0.2.0-Setup.exe` installs StudyFlow for your Windows account only, with no administrator rights, adds Start menu and Desktop shortcuts, and can start StudyFlow hidden in the tray when you sign in (Settings). A zip of the same app is also available. The installer is not signed, so Windows SmartScreen asks you to confirm ("More info", then "Run anyway").
+- Your data on Windows lives in `%LOCALAPPDATA%\studyflow-data` (records, backups, saved keys, logs) and `%APPDATA%\studyflow` (browser-engine profile and optional settings). Uninstalling from Settings > Apps removes the app and its shortcuts and keeps both folders. Saved API keys are encrypted with your Windows account (DPAPI).
+- Local AI on Windows uses Ollama installed from ollama.com, and voice typing uses a `whisper-cli.exe` you download from the whisper.cpp releases and choose in Settings; both are less tested on Windows than on Linux. Gemini and Claude work as on Linux, with your own key. See [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md) for what has been tested and what is still open.
 
 ### Fixed
-- The Home hero is at most 1040 px wide (it was 1160 px), so on a wide or maximised window it is centred and stays about 300 px tall instead of growing past 330 px (seen on a 1920 x 1080 screen at 125 percent scaling).
+- Windows builds made before this release, which were never published, kept your data in a folder that uninstalling deleted, could not start at sign-in, and could not read text from PDFs. All three are fixed in 0.2.0.
+- Building StudyFlow yourself on Windows with Node.js 25 or newer works again (`npm run make` failed while making the zip). Node.js 22.13 or newer is required.
+- The Home hero no longer grows too tall on a wide or maximised window: it is at most 1040 px wide, centred, and about 300 px tall (it grew past 330 px on a 1920 x 1080 screen at 125 percent scaling).
+- A saved Gemini, Claude or OpenAI key can always be seen and removed in Settings > AI provider, whatever AI provider is selected (choosing Ollama used to hide the Remove button for a saved cloud key).
+- When "Start at sign-in" cannot be turned on, the message gives the real reason for your system (on Windows: install with `StudyFlow-Setup.exe`) instead of the Linux-only `./install.sh`.
+- Text shown on Windows no longer refers to Linux-only things: About (support and updates), the Ollama download link, voice typing setup and GPU hints, and the encryption and locked-data messages, which now name Windows data protection and your Windows account instead of gnome-keyring.
+- The Windows file properties of `studyflow.exe` and `StudyFlow-Setup.exe` name StudyFlow and its author (they showed Electron's 2015 GitHub copyright and a long description as the product name).
+- Uninstalling on Windows leaves nothing of the app behind. A copy of the app (`app-<version>\studyflow.exe`, about 250 MB) and `squirrel.exe` were often left in `%LOCALAPPDATA%\StudyFlow` because of a bug in the installer framework (Squirrel.Windows 2.0.1); the package no longer puts `squirrel.exe` in the app folder. The uninstaller also removes the extra Start menu shortcut and notification registration that Windows notifications create, after checking they belong to this install. Your data is never touched.
+- A new Windows install always gets its Start menu and Desktop shortcuts. The installer gives StudyFlow about 15 seconds to create them, and the first start of a freshly installed copy can take longer while Windows scans it; StudyFlow now creates them again on its first normal start.
+
+### Changed
+- Settings says whether each saved API key can be decrypted on this computer (Windows data protection or the Linux keyring), checked locally without sending the key anywhere. A key copied from another computer or account is flagged so you can remove it and save it again.
 
 ## [0.1.0] - 2026-12-22
 
@@ -192,5 +205,6 @@ The work that fixes an internal QA audit of the first prototype and the bugs fou
 ## Imported baseline: first prototype
 - First Linux version.
 
-[Unreleased]: https://github.com/iceorsantiago/studyflow/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/iceorsantiago/studyflow/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/iceorsantiago/studyflow/releases/tag/v0.2.0
 [0.1.0]: https://github.com/iceorsantiago/studyflow/releases/tag/v0.1.0

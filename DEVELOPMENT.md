@@ -52,4 +52,4 @@ CI: `ci.yml` runs `npm ci`, `npm run lint`, `npm test`, the e2e smoke test (unde
 
 ## Known gaps for developers
 
-No type-checker is configured. There is no Windows release; Windows is tested only in CI (see [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md)). The e2e suite was not run for this documentation (it opens a window); the commands above for `npm ci`, `npm test`, `npm run lint`, `npm run licenses` and `npm run notices` were run in a fresh clone.
+No type-checker is configured. Windows is released from 0.2.0; it is tested in CI and was checked by hand on Windows 11 (see [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md) for what is still open). The e2e suite was not run for this documentation (it opens a window); the commands above for `npm ci`, `npm test`, `npm run lint`, `npm run licenses` and `npm run notices` were run in a fresh clone.
