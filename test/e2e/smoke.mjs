@@ -99,6 +99,9 @@ async function cdp(browserWs) {
   const send = (method, params = {}) => new Promise((resolve) => { const n = ++id; waiting.set(n, resolve); sock.send(JSON.stringify({ id: n, method, params })); });
   await send('Runtime.enable');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true }); // a window on a compositor that never focuses it still counts as focused
+  // The animations under test stop under prefers-reduced-motion, which a host can switch on for everyone (Windows Server
+  // turns off animations by default). Test the animated app regardless of the host's setting.
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   const evaluate = async (expression) => {
     const r = await send('Runtime.evaluate', { expression: `(async () => { ${expression} })()`, awaitPromise: true, returnByValue: true });
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed');
@@ -245,6 +248,7 @@ try {
     const fields = [...modal.querySelectorAll('input:not([type=hidden]),select,textarea')]; fields.at(-1).focus(); await sleep(250);
     const r = fields.at(-1).getBoundingClientRect(), f = footer.getBoundingClientRect(), sticky = getComputedStyle(footer).position === 'sticky';
     out.clear = !sticky || r.bottom <= f.top + 1;
+    if (!out.clear) { const h = modal.querySelector('.modal-head')?.getBoundingClientRect(); out.rects = { field: [r.top, r.bottom].map(Math.round), tag: fields.at(-1).tagName, head: h && Math.round(h.bottom), foot: Math.round(f.top), modal: [modal.clientHeight, modal.scrollTop, modal.scrollHeight], win: [innerWidth, innerHeight] }; }
     modal.style.maxHeight = '';
     document.getElementById('subjectName').value = 'Accessibility check'; document.querySelector('[data-action="save-subject"]').click(); await sleep(400);
     out.focusAfterSave = document.activeElement?.tagName !== 'BODY' && document.activeElement?.isConnected === true;
