@@ -58,7 +58,7 @@ const baseEnv = () => {
   const env = Object.fromEntries(keep.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   // Windows needs its whole environment (SystemRoot, TEMP...); the home, profile folders and Electron profile point into HOME.
   const platformEnv = WIN ? { ...process.env, USERPROFILE: HOME, APPDATA: path.join(HOME, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(HOME, 'AppData', 'Local'), SF_PROFILE_DIR: DIRS.profile } : env;
-  return { ...platformEnv, HOME, SF_MANAGE_OLLAMA: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9', SF_FAKE_STT: 'hola, fui a física', SF_GEMINI_BASE: geminiMock.url, SF_GEMINI_API_KEY: FAKE_GEMINI_KEY, SF_LLM_BASE: claudeMock.url, SF_ANTHROPIC_API_KEY: FAKE_CLAUDE_KEY };
+  return { ...platformEnv, HOME, SF_MANAGE_OLLAMA: '0', SF_IDLE_SECONDS: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9', SF_FAKE_STT: 'hola, fui a física', SF_GEMINI_BASE: geminiMock.url, SF_GEMINI_API_KEY: FAKE_GEMINI_KEY, SF_LLM_BASE: claudeMock.url, SF_ANTHROPIC_API_KEY: FAKE_CLAUDE_KEY };
 };
 const NETLOG = path.join(HOME, 'first-run-netlog.json');
 const extraArgs = [...(process.env.SF_E2E_HEADLESS ? ['--ozone-platform=headless', '--disable-gpu'] : []), `--log-net-log=${NETLOG}`];
@@ -437,7 +437,7 @@ try {
   const petInfo = await page.evaluate(`const b = document.getElementById('petCat'); if (!b) return { absent: true }; const r = b.getBoundingClientRect();
     window.SFCompanion.debugAdvance(70000); // let cooldowns pass
     window.__st = []; const st = document.getElementById('sfCatStatus'); new MutationObserver(() => { if (st.textContent) window.__st.push(st.textContent); }).observe(st, { childList: true, characterData: true, subtree: true });
-    b.focus(); return { hidden: b.hidden, w: Math.round(r.width), h: Math.round(r.height), label: b.getAttribute('aria-label'), tag: b.tagName, focused: document.activeElement === b, inLive: !!b.closest('[aria-live]'), outline: getComputedStyle(b).outlineStyle };`);
+    b.focus(); return { hidden: b.hidden, w: Math.round(r.width), h: Math.round(r.height), label: b.getAttribute('aria-label'), tag: b.tagName, focused: document.activeElement === b, inLive: !!b.closest('[aria-live]'), outline: getComputedStyle(b).outlineStyle, behindInert: !!b.closest('[inert]'), dialog: ([...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].filter((d) => d.offsetParent || d.open).map((d) => (d.id || '') + ':' + (d.getAttribute('aria-label') || d.textContent || '').trim().slice(0, 60))[0] || null), active: document.activeElement?.id || document.activeElement?.tagName };`);
   const key = (type) => page.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
   await key('keyDown'); await key('keyUp'); await new Promise((r) => setTimeout(r, 500));
   const purr1 = await page.evaluate(`const C = window.SFCompanion; return { purring: C.debugState().purring, text: document.getElementById('sfCatStatus').textContent, eyeDown: window.SFHero.debugCat().eyeDown, bubble: !!document.querySelector('#homeHero .hero-bubble'), ambient: document.querySelectorAll('#sfCompanion [aria-live],#sfCompanion [role=status]').length };`);

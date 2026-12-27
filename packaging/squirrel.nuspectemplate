@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  electron-winstaller's template.nuspectemplate (5.4.x) without its line
+    <file src="Squirrel.exe" target="lib\net45\squirrel.exe" />
+  so the app folder (%LOCALAPPDATA%\StudyFlow\app-x.y.z) holds no squirrel.exe. The Squirrel.Windows 2.0.1 that
+  electron-winstaller ships never closes the file it opens to check whether squirrel.exe is "Squirrel-aware"
+  (fixed in Squirrel/Squirrel.Windows commit c98244936f, after the last release 2.0.1). The uninstalling Update.exe
+  then cannot delete squirrel.exe, and its folder delete also gives up on the files queued with it, often
+  studyflow.exe (250 MB), which is left behind.
+  The only loss: Squirrel's step that copies a newer app-x.y.z\squirrel.exe over Update.exe is skipped, and every
+  electron-winstaller release since 2021 ships the same Squirrel 2.0.1 Update.exe that Setup.exe already installs.
+  See forge.config.js (maker-squirrel nuspecTemplate) and INSTALLATION_WINDOWS.md.
+  (No double hyphen in this comment: XML does not allow one inside a comment.)
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+  <metadata>
+    <id><%- name %></id>
+    <title><%- title %></title>
+    <version><%- version %></version>
+    <authors><%- authors %></authors>
+    <owners><%- owners %></owners>
+    <iconUrl><%- iconUrl %></iconUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description><%- description %></description>
+    <copyright><%- copyright %></copyright>
+  </metadata>
+  <files>
+    <file src="locales\**" target="lib\net45\locales" />
+    <file src="resources\**" target="lib\net45\resources" />
+    <file src="*.bin" target="lib\net45" />
+    <file src="*.dll" target="lib\net45" />
+    <file src="*.pak" target="lib\net45" />
+    <file src="*.exe.config" target="lib\net45" />
+    <file src="*.exe.sig" target="lib\net45" />
+    <file src="icudtl.dat" target="lib\net45\icudtl.dat" />
+    <file src="LICENSE" target="lib\net45\LICENSE" />
+    <file src="<%- exe %>" target="lib\net45\<%- exe %>" />
+    <% additionalFiles.forEach(function(f) { %>
+    <file src="<%- f.src %>" target="<%- f.target %>" />
+    <% }); %>
+  </files>
+</package>

@@ -29,9 +29,21 @@ test('secrets: save encrypts to a 0600 file, read and status report it, clear re
   if (POSIX_MODES) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   assert.doesNotMatch(fs.readFileSync(file, 'latin1'), /sk-ant/);
   assert.equal(await s.read('claude'), CLAUDE_KEY);
-  assert.deepEqual(await s.status(), { encryption: true, backend: process.platform === 'win32' ? 'dpapi' : 'gnome_libsecret', claude: true, claudeSource: 'keyring', gemini: false, geminiSource: null, openai: false, openaiSource: null });
+  assert.deepEqual(await s.status(), { encryption: true, backend: process.platform === 'win32' ? 'dpapi' : 'gnome_libsecret', claude: true, claudeSource: 'keyring', claudeDecrypts: true, gemini: false, geminiSource: null, geminiDecrypts: null, openai: false, openaiSource: null, openaiDecrypts: null });
   s.clear('claude');
   assert.equal(fs.existsSync(file), false);
+});
+
+test('secrets: a keyring that never answers does not hold up status (decrypts is null, "not checked")', async (t) => {
+  const safeStorage = fakeSafeStorage();
+  const s = createSecrets({ dir: path.join(tempDir(t), 'keys'), safeStorage, env: {} });
+  await s.save('claude', CLAUDE_KEY);
+  safeStorage.decryptStringAsync = () => new Promise(() => {}); // a hung or locked keyring
+  const started = Date.now();
+  const st = await s.status();
+  assert.ok(Date.now() - started < 4000, 'status gave up waiting for the keyring');
+  assert.equal(st.claude, true);
+  assert.equal(st.claudeDecrypts, null);
 });
 
 test('secrets: refuses to store keys without a real keyring and validates the format', async (t) => {
@@ -51,6 +63,22 @@ test('secrets: environment keys are a fallback, and an undecryptable saved key f
   assert.equal((await s.status()).geminiSource, 'env');
   fs.writeFileSync(path.join(dir, 'llm-key.bin'), 'DPAPI-blob-from-windows'); // cannot be decrypted here
   assert.equal(await s.read('claude'), CLAUDE_KEY);
+});
+
+test('secrets: status says whether each saved key decrypts on this computer, without returning the key', async (t) => {
+  const dir = tempDir(t);
+  const env = { SF_GEMINI_API_KEY: 'AIzaFROMENV00000000000000' };
+  const s = createSecrets({ dir, safeStorage: fakeSafeStorage(), env });
+  await s.save('openai', 'sk-' + 'o'.repeat(30));
+  fs.writeFileSync(path.join(dir, 'llm-key.bin'), 'DPAPI-blob-from-windows'); // saved on another computer
+  const st = await s.status();
+  assert.equal(st.openaiDecrypts, true);
+  assert.equal(st.claude, true); assert.equal(st.claudeSource, 'keyring'); assert.equal(st.claudeDecrypts, false); // still listed, so it can be removed
+  assert.equal(st.geminiSource, 'env'); assert.equal(st.geminiDecrypts, null); // nothing saved to decrypt
+  assert.doesNotMatch(JSON.stringify(st), /sk-o|AIza/, 'status never carries a key');
+  // a backend that decrypts to nothing counts as not decryptable
+  const empty = createSecrets({ dir, safeStorage: { ...fakeSafeStorage(), decryptStringAsync: async () => ({ result: '' }) }, env: {} });
+  assert.equal((await empty.status()).openaiDecrypts, false);
 });
 
 // ---- materials

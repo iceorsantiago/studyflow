@@ -21,7 +21,9 @@ contextBridge.exposeInMainWorld('studyflow', {
   defaultFolder: () => ipcRenderer.invoke('app:default-folder'),
   envDefaults: () => ipcRenderer.invoke('app:env-defaults'),
   idleSeconds: () => ipcRenderer.invoke('app:idle-seconds'),
-  setStartup: (enabled) => ipcRenderer.invoke('app:startup', enabled),
+  // setStartup keeps its boolean answer; setStartupResult also carries the reason when it could not be set.
+  setStartup: (enabled) => ipcRenderer.invoke('app:startup', enabled).then((r) => !!r?.ok),
+  setStartupResult: (enabled) => ipcRenderer.invoke('app:startup', enabled),
   notify: (title, body, action) => ipcRenderer.invoke('app:notify', { title, body, action }),
   isInstalled: () => ipcRenderer.invoke('app:installed'),
   zoom: () => ipcRenderer.invoke('app:zoom'),

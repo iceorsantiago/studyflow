@@ -2,8 +2,12 @@
 // throwaway Windows machine). Needs the Squirrel installer from `npm run make` in out/make.
 //   1. StudyFlow-Setup.exe --silent installs to %LOCALAPPDATA%\StudyFlow and creates the shortcuts
 //   2. the installed app starts with an isolated data folder (SF_DATA_DIR, SF_PROFILE_DIR), stays up for 15 s and
-//      writes its data file; "start at sign-in" adds and removes its HKCU Run value (driven over the DevTools protocol)
-//   3. Update.exe --uninstall removes the app folder, the shortcuts and the Run value, and leaves every data folder alone
+//      writes its data file; "start at sign-in" adds and removes its HKCU Run value, and it shows one notification
+//      (both driven over the DevTools protocol, through the page's own bridge)
+//   3. Update.exe --uninstall removes the app folder, the shortcuts (Squirrel's, and the one Electron adds for
+//      notifications), the notification COM registration and the Run value, and leaves every data folder alone
+// Not isolated from the real profile: the app always logs to %LOCALAPPDATA%\studyflow-data\state\logs (checked below),
+// and the Squirrel hooks (--squirrel-install / --squirrel-uninstall) start Electron with the default %APPDATA%\studyflow.
 // Only processes this script started are stopped: the instance Squirrel opens after installing (a child of the
 // installer this script ran) and the one it launches itself, each by its own process id.
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
@@ -48,19 +52,25 @@ const shortcuts = () => {
   const onDesktop = path.join(desktop, 'StudyFlow.lnk');
   return { startMenu: found, desktop: fs.existsSync(onDesktop) ? [onDesktop] : [] };
 };
+const INSTALL_LIKE = `${INSTALL.replace(/'/g, "''")}\\*`;
+/** Every .lnk under Start Menu\Programs or on the Desktop whose target is inside the install folder, whatever its name. */
+const linksIntoInstall = () => ps(`$sh = New-Object -ComObject WScript.Shell; Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Programs')), ([Environment]::GetFolderPath('Desktop')) -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $sh.CreateShortcut($_.FullName).TargetPath -like '${INSTALL_LIKE}' } | ForEach-Object { $_.FullName }`);
+/** HKCU COM classes whose LocalServer32 runs something in the install folder (Electron's notification activator). */
+const comIntoInstall = () => ps(`Get-ChildItem 'HKCU:\\Software\\Classes\\CLSID' -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty -LiteralPath (Join-Path $_.PSPath 'LocalServer32') -ErrorAction SilentlyContinue).'(default)' -like '${INSTALL_LIKE}' } | ForEach-Object { $_.PSChildName }`);
 
 const started = new Set();
 let app = null, runCommand = '';
 try {
   const setup = path.join(ROOT, 'out', 'make', 'squirrel.windows', 'x64', 'StudyFlow-Setup.exe');
   if (!check('the Squirrel installer was built', fs.existsSync(setup), setup)) throw new Error('no installer');
-  check('nothing is installed yet', !fs.existsSync(INSTALL) && studyflowProcesses().length === 0);
+  // A folder holding Squirrel's .dead marker is what an earlier uninstall left; the installer removes it first.
+  check('nothing is installed yet', (!fs.existsSync(INSTALL) || fs.existsSync(path.join(INSTALL, '.dead'))) && studyflowProcesses().length === 0, fs.existsSync(INSTALL) ? `uninstalled folder left: ${listTree(INSTALL)}` : '');
   const before = new Set(studyflowProcesses().map((p) => p.pid));
 
   // ---- 1. install
   const install = spawnSync(setup, ['--silent'], { windowsHide: true, timeout: 300000 });
   check('StudyFlow-Setup.exe --silent exits with 0', install.status === 0, `status ${install.status}`);
-  check(`the app is installed under %LOCALAPPDATA%\\StudyFlow\\app-${VERSION}`, await waitFor(() => fs.existsSync(APP_EXE) && fs.existsSync(UPDATE_EXE), 60000));
+  check(`the app is installed under %LOCALAPPDATA%\\StudyFlow\\app-${VERSION}`, await waitFor(() => fs.existsSync(APP_EXE) && fs.existsSync(UPDATE_EXE) && fs.existsSync(path.join(INSTALL, 'studyflow.exe')) && !fs.existsSync(path.join(INSTALL, '.dead')), 60000));
   check('the install folder holds the launcher stub, Update.exe and the versioned app', fs.existsSync(path.join(INSTALL, 'studyflow.exe')), fs.readdirSync(INSTALL).join(', '));
   check('Start menu and Desktop shortcuts are created', await waitFor(() => { const s = shortcuts(); return s.startMenu.length > 0 && s.desktop.length > 0; }, 30000), JSON.stringify(shortcuts()));
   // Squirrel opens the app once after installing (--squirrel-firstrun). That instance is a child of the installer run
@@ -105,6 +115,10 @@ try {
     check('turning it off removes the Run value', !/studyflow/i.test(runValues()));
     // Left on, so the uninstall below has to remove it.
     await evaluate('return window.studyflow.setStartup(true)');
+    // The first notification makes Electron add its own Start Menu shortcut (Programs\<product name>.lnk, with the app's
+    // AppUserModelID and a toast activator CLSID) and an HKCU COM registration; the uninstall below must remove both.
+    const shown = await evaluate('return window.studyflow.notify("StudyFlow install test", "Shown by test/e2e/windows-install.mjs")');
+    check('a notification is shown and Electron adds its notification shortcut', shown === true && await waitFor(() => /\\Programs\\StudyFlow\.lnk$/im.test(linksIntoInstall()), 15000), `shown: ${shown}; links into the install folder: ${linksIntoInstall().split(/\r?\n/).join(' | ') || 'none'}; COM: ${comIntoInstall() || 'none'}`);
     sock.close();
   }
 
@@ -142,9 +156,12 @@ try {
   const appLeft = () => { const left = []; const walk = (d) => { let names = []; try { names = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of names) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name === 'packages' || e.name === 'resources') left.push(f); walk(f); } else if (/^(studyflow\.exe|app\.asar|.*\.nupkg)$/i.test(e.name)) left.push(f); } }; walk(INSTALL); return left; };
   console.log(`      after uninstall: ${gone ? 'folder gone' : `left in %LOCALAPPDATA%\\StudyFlow: ${listTree(INSTALL)}; processes there: ${installProcesses() || 'none'}`}`);
   check('the app is removed from %LOCALAPPDATA%\\StudyFlow (only Squirrel\'s own Update.exe and .dead marker may stay)', gone || (appLeft().length === 0 && fs.existsSync(path.join(INSTALL, '.dead'))), gone ? 'folder gone' : `app files left: ${appLeft().join(', ') || 'none'}`);
-  if (!gone) for (const log of [path.join(INSTALL, 'SquirrelSetup.log'), path.join(LOCAL, 'SquirrelTemp', 'SquirrelSetup.log')]) if (fs.existsSync(log)) console.log(`---- ${log} (last lines)\n${fs.readFileSync(log, 'utf8').split(/\r?\n/).slice(-40).join('\n')}`);
+  // Update.exe --uninstall logs to %TEMP%\Squirrel-Uninstall.log, not next to itself.
+  if (!gone) for (const log of [path.join(os.tmpdir(), 'Squirrel-Uninstall.log')]) if (fs.existsSync(log)) console.log(`---- ${log} (last lines)\n${fs.readFileSync(log, 'utf8').split(/\r?\n/).slice(-40).join('\n')}`);
   const s = shortcuts();
   check('the shortcuts are removed', s.startMenu.length === 0 && s.desktop.length === 0, JSON.stringify(s));
+  check('no shortcut under Start Menu\\Programs or on the Desktop points into the install folder', !linksIntoInstall(), linksIntoInstall().split(/\r?\n/).join(' | '));
+  check('no notification COM registration points into the install folder', !comIntoInstall(), comIntoInstall().split(/\r?\n/).join(' | '));
   check('the start-at-sign-in Run value is removed', !/studyflow/i.test(runValues()), runValues().split(/\r?\n/).filter((l) => /studyflow/i.test(l)).join(' | ').trim());
   check('the isolated data file is still there', fs.existsSync(DATA_FILE));
   check('%LOCALAPPDATA%\\studyflow-data (logs, state) is still there', fs.existsSync(path.join(LOCAL, 'studyflow-data', 'state', 'logs', 'main.log')));

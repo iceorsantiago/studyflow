@@ -53,7 +53,12 @@ function loginItemOptions({ platform = process.platform, execPath = process.exec
 /** @param {{ app: Electron.App, platform?: string, execPath?: string, exists?: (p: string) => boolean }} opts */
 function setLoginItem({ app, platform, execPath, exists }, enabled) {
   const options = loginItemOptions({ platform, execPath, packaged: app.isPackaged, exists, enabled });
-  if (!options) return { ok: false, enabled: false, reason: 'Install the app (the Windows installer or the packaged build) to start it at sign-in.' };
+  if (!options) {
+    const reason = (platform || process.platform) === 'win32'
+      ? 'Install StudyFlow with StudyFlow-Setup.exe (the Windows installer) to start it at sign-in.'
+      : 'Install the packaged app to start it at sign-in.';
+    return { ok: false, enabled: false, reason };
+  }
   app.setLoginItemSettings(options);
   const on = !!app.getLoginItemSettings(options.path ? { path: options.path, args: options.args } : undefined).openAtLogin;
   return { ok: on === !!enabled, enabled: on };

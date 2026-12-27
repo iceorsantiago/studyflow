@@ -84,7 +84,7 @@ test('timed-out key + encrypted data file: reads stay locked, nothing is written
   const ks = createKeyStartup({ load: () => dk2.load(), ...timers });
   const waiting = ks.wait(); timers.fire();
   assert.equal(await waiting, 'timeout');
-  const s2 = createStore({ file, cipher: dk2.cipher });
+  const s2 = createStore({ file, cipher: dk2.cipher, platform: 'linux' }); // the Windows wording is checked in windows.test.cjs
   assert.throws(() => s2.read(), /keyring/);
   assert.equal(s2.lockInfo().kind, 'keyring-locked');
   assert.throws(() => s2.write({ schema: 1, settings: { encryptAtRest: true }, sessions: [] }));

@@ -55,12 +55,24 @@ function createSecrets({ dir, legacyDirs = [], safeStorage, env = process.env, l
     return cleanKey(env[ENV_NAMES[provider]]);
   }
 
+  // Whether a saved key file decrypts on this computer (DPAPI on Windows, the keyring on Linux). Local only: the key
+  // is decrypted in this process and dropped; it is never returned or sent anywhere.
+  // Gives up after 2.5 s (like the startup key check) and answers null, "not checked", so a slow or locked keyring
+  // never holds up Settings; the page then shows the plain "Saved and encrypted" text.
+  async function decrypts(file, timeoutMs = 2500) {
+    let timer;
+    const check = (async () => { try { const { result } = await safeStorage.decryptStringAsync(fs.readFileSync(file)); return !!result; } catch { return false; } })();
+    const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(null), timeoutMs); timer.unref?.(); });
+    try { return await Promise.race([check, timeout]); } finally { clearTimeout(timer); }
+  }
+
   async function status() {
     const out = { encryption: await secure(), backend: backend() };
     for (const provider of PROVIDERS) {
       const file = findFile(provider);
       out[provider] = !!file || !!cleanKey(env[ENV_NAMES[provider]]);
       out[`${provider}Source`] = file ? 'keyring' : env[ENV_NAMES[provider]] ? 'env' : null;
+      out[`${provider}Decrypts`] = file ? await decrypts(file) : null;
     }
     return out;
   }

@@ -9,6 +9,9 @@ module.exports = {
     name: 'StudyFlow',
     executableName: 'studyflow',
     icon,
+    // Windows file properties of studyflow.exe (Electron's defaults say "Copyright (C) 2015 GitHub, Inc.")
+    appCopyright: 'Copyright (c) 2026 iceorsantiago',
+    win32metadata: { CompanyName: 'iceorsantiago', ProductName: 'StudyFlow', FileDescription: 'StudyFlow' },
     asar: true,
     // Keep personal material, scratch output, tests and repo internals out of the package.
     ignore: [
@@ -71,7 +74,11 @@ module.exports = {
       // install folder %LOCALAPPDATA%\StudyFlow. Install/uninstall events are handled in src/main/squirrel.cjs; uninstall
       // deletes %LOCALAPPDATA%\StudyFlow with everything in it, so user data lives elsewhere: %APPDATA%\studyflow and
       // %LOCALAPPDATA%\studyflow-data (not %LOCALAPPDATA%\studyflow, which is the same folder: Windows ignores case).
-      config: { name: 'StudyFlow', exe: 'studyflow.exe', setupExe: 'StudyFlow-Setup.exe', setupIcon: path.join(__dirname, 'assets', 'icon.ico'), noMsi: true }
+      // nuspecTemplate: the stock template without squirrel.exe in the app folder. Squirrel 2.0.1 keeps that file open
+      // during the uninstall, which then leaves it and often studyflow.exe behind (see the template's comment).
+      // title and description: Setup.exe's ProductName and FileDescription and the shortcut tooltip come from the package
+      // description, which would otherwise be the long package.json sentence.
+      config: { name: 'StudyFlow', title: 'StudyFlow', description: 'StudyFlow', exe: 'studyflow.exe', setupExe: 'StudyFlow-Setup.exe', setupIcon: path.join(__dirname, 'assets', 'icon.ico'), noMsi: true, nuspecTemplate: path.join(__dirname, 'packaging', 'squirrel.nuspectemplate') }
     },
     {
       name: '@electron-forge/maker-deb',
