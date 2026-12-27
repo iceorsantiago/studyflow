@@ -568,7 +568,17 @@ try {
     // The Run value is per user, not per HOME: only the refusal is checked here; test/e2e/windows-install.mjs turns it on
     // and off in an installed build.
     const runKey = () => spawnSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'], { encoding: 'utf8' }).stdout || '';
-    check('start at sign-in refused for a dev checkout (no Run value written)', (await page.evaluate('return window.studyflow.setStartup(true)')) === false && !/studyflow|electron/i.test(runKey()));
+    // A value Electron's login item could write: named after the AppUserModelId (electron.app.Electron in a dev checkout,
+    // com.squirrel.StudyFlow.studyflow installed), or starting electron.exe, studyflow.exe or Update.exe --processStart studyflow.exe.
+    // Whole names and program basenames only: other apps' values ("Electronic Arts\EA Desktop") must not count.
+    const ourRunValue = (line) => {
+      const m = /^\s+(.+?)\s{4}REG_\w+\s{4}(.*)$/.exec(line);
+      if (!m) return false;
+      const [, name, data] = m;
+      const exe = path.win32.basename((/^"([^"]+)"/.exec(data) || /^(\S+)/.exec(data) || [])[1] || '').toLowerCase();
+      return /^electron\.app\.|studyflow/i.test(name) || exe === 'electron.exe' || exe === 'studyflow.exe' || (exe === 'update.exe' && /--processStart\s+"?studyflow\.exe/i.test(data));
+    };
+    check('start at sign-in refused for a dev checkout (no Run value written)', (await page.evaluate('return window.studyflow.setStartup(true)')) === false && !runKey().split(/\r?\n/).some(ourRunValue));
     skipCheck('autostart entry written when installed / removed', 'XDG autostart file, Linux only');
   } else {
     const autostart = path.join(HOME, '.config', 'autostart', 'studyflow.desktop');
