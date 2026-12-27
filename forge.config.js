@@ -23,6 +23,8 @@ module.exports = {
       /^\/[^/]+\.(sh|md)$/,
       // personal setup files and QA material never ship
       /^\/(profiles|qa-evidence|\.wip|vendor|scripts|\.github)(\/|$)/,
+      // Claude Code settings and agent worktrees (full checkouts with their own node_modules and build output)
+      /^\/\.claude(\/|$)/,
       /^\/(FIX_PROMPT\.json|QA_AUDIT\.md)$/
     ]
   },
