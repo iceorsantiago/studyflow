@@ -61,10 +61,7 @@ const baseEnv = () => {
   return { ...platformEnv, HOME, SF_MANAGE_OLLAMA: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9', SF_FAKE_STT: 'hola, fui a física', SF_GEMINI_BASE: geminiMock.url, SF_GEMINI_API_KEY: FAKE_GEMINI_KEY, SF_LLM_BASE: claudeMock.url, SF_ANTHROPIC_API_KEY: FAKE_CLAUDE_KEY };
 };
 const NETLOG = path.join(HOME, 'first-run-netlog.json');
-// On a CI runner nobody looks at the Windows desktop, and Chromium's native occlusion check then counts the window as
-// hidden and pauses requestAnimationFrame (dialog scrolling, the cat's animations). Keep it painting as if visible.
-const winArgs = WIN ? ['--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'] : [];
-const extraArgs = [...(process.env.SF_E2E_HEADLESS ? ['--ozone-platform=headless', '--disable-gpu'] : []), ...winArgs, `--log-net-log=${NETLOG}`];
+const extraArgs = [...(process.env.SF_E2E_HEADLESS ? ['--ozone-platform=headless', '--disable-gpu'] : []), `--log-net-log=${NETLOG}`];
 
 function launch() {
   const child = spawn(ELECTRON, [ROOT, '--remote-debugging-port=0', ...extraArgs], { env: baseEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
