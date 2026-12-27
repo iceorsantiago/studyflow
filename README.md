@@ -190,7 +190,7 @@ If the data file cannot be read (damaged, from a newer version, or encrypted wit
 
 ## Credits
 
-StudyFlow is by [Santiago Aispur](https://github.com/iceorsantiago). It was built with AI assistance (Claude); I directed, reviewed and tested what is published. It is released under the [MIT licence](LICENSE). All art (logos, hero image, companion character) is original work made for the project and released under the same licence; no third-party art is used. See [ASSETS_LICENSE.md](ASSETS_LICENSE.md) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+StudyFlow is by [iceorsantiago](https://github.com/iceorsantiago). It was built with AI assistance (Claude); I directed, reviewed and tested what is published. It is released under the [MIT licence](LICENSE). All art (logos, hero image, companion character) is original work made for the project and released under the same licence; no third-party art is used. See [ASSETS_LICENSE.md](ASSETS_LICENSE.md) and [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
 ## More
 
