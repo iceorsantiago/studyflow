@@ -13,6 +13,9 @@ Version numbers start at 0.1.0, the first public version. Sections titled "Impor
 - CI now runs the unit tests and the end-to-end smoke test on `windows-2022`, and installs the Squirrel build silently, runs it for 15 seconds with an isolated data folder, checks the shortcuts and the sign-in entry, and uninstalls it, checking that the data stays. See [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md) for what is proven and what still needs a person on Windows 11.
 
 ## [0.1.0] - 2026-12-22
+### Fixed
+- The Home hero is at most 1040 px wide (it was 1160 px), so on a wide or maximised window it is centred and stays about 300 px tall instead of growing past 330 px (seen on a 1920 x 1080 screen at 125 percent scaling).
+
 
 The first public version of StudyFlow (Linux x64, MIT licence). The packages are not signed; check them against `SHA256SUMS.txt`. Everything below this section is the imported baseline: history of the code this project started from, before it had its own version numbers.
 

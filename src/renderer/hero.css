@@ -1,8 +1,8 @@
 /* Hero scene (welcome and Home). Colours come from tokens.css; the lamp tone (--sf-lamp) is used only here. The laptop is the
    main subject: it takes about 58 percent of the width, its screen lights the desk, and the cat sits beside it. */
 .sf-hero{position:relative;overflow:hidden;border-radius:var(--sf-radius-lg);border:1.5px solid var(--sf-line);background:var(--sf-ground);aspect-ratio:700/240;width:100%;max-width:1100px;margin-inline:auto}
-/* Home: the whole width of the column (up to 1160 px, about 200 to 300 px tall); the aspect ratio comes from the CSS so the cat can never be cut off */
-.sf-hero.is-compact{aspect-ratio:700/204;max-width:1160px}
+/* Home: the whole width of the column up to 1040 px (about 200 to 303 px tall at 700/204; a wider column centres it, so the height stays under 330 px); the aspect ratio comes from the CSS so the cat can never be cut off */
+.sf-hero.is-compact{aspect-ratio:700/204;max-width:1040px}
 .home-hero{margin:0 0 14px}.home-hero:empty{display:none}.wiz-hero{margin:0 0 14px}
 .sf-hero .hero-svg{display:block;width:100%;height:100%}
 .sf-hero .hero-stop-a{stop-color:var(--sf-hero-sky-top)}.sf-hero .hero-stop-b{stop-color:var(--sf-ground)}
