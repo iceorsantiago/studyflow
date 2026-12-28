@@ -25,7 +25,7 @@ class StoreError extends Error {
 /**
  * @param {{ file: string, legacyFiles?: string[], log?: any, cipher?: { ready: () => boolean, seal: (text: string) => object, open: (envelope: object) => string }, today?: () => string }} opts
  */
-function createStore({ file, legacyFiles = [], log, cipher = null, validate = null, schema = CURRENT_SCHEMA, migrations = MIGRATIONS, maxBytes = MAX_BYTES, today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) }) {
+function createStore({ file, legacyFiles = [], log, cipher = null, validate = null, schema = CURRENT_SCHEMA, migrations = MIGRATIONS, maxBytes = MAX_BYTES, platform = process.platform, today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) }) {
   const backup = `${file}.bak`;
   const snapshotDir = path.join(path.dirname(file), 'snapshots');
   // Set whenever the file on disk could not be used (encrypted without a key, damaged, or a format this
@@ -55,7 +55,9 @@ function createStore({ file, legacyFiles = [], log, cipher = null, validate = nu
     encryptionActive = true;
     if (!cipher?.ready()) {
       if (cipher?.problem?.() === 'missing') throw new StoreError('key-missing', 'Your data is encrypted, and the key that opens it (keys/data-key.bin next to the data file) is not on this computer. Signing in again will not bring it back. Restore a JSON backup (made with Settings > Backup now), or put the original keys folder back and restart. The encrypted file was left untouched.');
-      throw new LockedError('Your data is encrypted and the system keyring did not unlock its key. Unlock gnome-keyring (sign in again, or unlock "Login" in Passwords and Keys), then press Try again. The encrypted file was left untouched.');
+      throw new LockedError(platform === 'win32'
+        ? 'Your data is encrypted and Windows did not unlock its key. It opens only for the Windows account that turned encryption on: sign in with that account, then press Try again. The encrypted file was left untouched.'
+        : 'Your data is encrypted and the system keyring did not unlock its key. Unlock gnome-keyring (sign in again, or unlock "Login" in Passwords and Keys), then press Try again. The encrypted file was left untouched.');
     }
     const inner = JSON.parse(cipher.open(value));
     if (!inner || typeof inner !== 'object' || Array.isArray(inner)) throw new Error('not a JSON object');

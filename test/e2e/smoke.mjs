@@ -7,23 +7,34 @@
 //                                       session (display and D-Bus session bus), so this works inside one (99/99 on Debian 13 +
 //                                       Electron 45, 2026-12-22) but aborts without it ("Can't create a GtkStyleContext"). Use xvfb-run there (CI does).
 //   SF_E2E_KEYRING=1 ...                   also saves and removes a fake key in the real keyring
-import { spawn } from 'node:child_process';
+// On Windows the throwaway home is passed as USERPROFILE, APPDATA and LOCALAPPDATA (Electron's own profile through
+// SF_PROFILE_DIR); no Xvfb is needed. POSIX-only checks (file modes, the XDG autostart file) are reported as SKIP there.
+import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ELECTRON = require('electron');
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-e2e-home-'));
-const DATA = path.join(HOME, '.local', 'share', 'studyflow', 'studyflow-data.json');
+const WIN = process.platform === 'win32';
+// Where the app is expected to keep things inside the throwaway home (see src/main/paths.cjs and INSTALLATION_*.md).
+const DIRS = WIN
+  ? { data: path.join(HOME, 'AppData', 'Local', 'studyflow-data', 'data'), state: path.join(HOME, 'AppData', 'Local', 'studyflow-data', 'state'), profile: path.join(HOME, 'AppData', 'Roaming', 'studyflow') }
+  : { data: path.join(HOME, '.local', 'share', 'studyflow'), state: path.join(HOME, '.local', 'state', 'studyflow'), profile: path.join(HOME, '.config', 'studyflow') };
+const DATA = path.join(DIRS.data, 'studyflow-data.json');
+// A system folder and file outside the home folder.
+const SYSTEM_DIR = WIN ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc') : '/etc';
+const SYSTEM_FILE = WIN ? path.join(SYSTEM_DIR, 'hosts') : '/etc/hostname';
 const FAKE_GEMINI_KEY = 'AIzaE2EFAKEKEY0000000000000';
 const FAKE_CLAUDE_KEY = 'sk-ant-e2e-fake-000000000000';
 const results = [];
+const skipCheck = (name, reason) => console.log(`SKIP  ${name}  (${reason})`);
 const check = (name, ok, detail = '') => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); };
 
 // ---- mock AI servers
@@ -43,9 +54,11 @@ const claudeMock = await mock(() => ({ json: { id: 'm', type: 'message', role: '
 
 // ---- launching and CDP
 const baseEnv = () => {
-  const keep = ['PATH', 'WAYLAND_DISPLAY', 'DISPLAY', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_SESSION_TYPE', 'XDG_CURRENT_DESKTOP', 'LANG', 'XAUTHORITY'];
+  const keep = ['PATH', 'TZ', 'WAYLAND_DISPLAY', 'DISPLAY', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_SESSION_TYPE', 'XDG_CURRENT_DESKTOP', 'LANG', 'XAUTHORITY'];
   const env = Object.fromEntries(keep.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
-  return { ...env, HOME, SF_MANAGE_OLLAMA: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9', SF_FAKE_STT: 'hola, fui a física', SF_GEMINI_BASE: geminiMock.url, SF_GEMINI_API_KEY: FAKE_GEMINI_KEY, SF_LLM_BASE: claudeMock.url, SF_ANTHROPIC_API_KEY: FAKE_CLAUDE_KEY };
+  // Windows needs its whole environment (SystemRoot, TEMP...); the home, profile folders and Electron profile point into HOME.
+  const platformEnv = WIN ? { ...process.env, USERPROFILE: HOME, APPDATA: path.join(HOME, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(HOME, 'AppData', 'Local'), SF_PROFILE_DIR: DIRS.profile } : env;
+  return { ...platformEnv, HOME, SF_MANAGE_OLLAMA: '0', SF_IDLE_SECONDS: '0', SF_OLLAMA_URL: 'http://127.0.0.1:9', SF_FAKE_STT: 'hola, fui a física', SF_GEMINI_BASE: geminiMock.url, SF_GEMINI_API_KEY: FAKE_GEMINI_KEY, SF_LLM_BASE: claudeMock.url, SF_ANTHROPIC_API_KEY: FAKE_CLAUDE_KEY };
 };
 const NETLOG = path.join(HOME, 'first-run-netlog.json');
 const extraArgs = [...(process.env.SF_E2E_HEADLESS ? ['--ozone-platform=headless', '--disable-gpu'] : []), `--log-net-log=${NETLOG}`];
@@ -83,6 +96,9 @@ async function cdp(browserWs) {
   const send = (method, params = {}) => new Promise((resolve) => { const n = ++id; waiting.set(n, resolve); sock.send(JSON.stringify({ id: n, method, params })); });
   await send('Runtime.enable');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true }); // a window on a compositor that never focuses it still counts as focused
+  // The animations under test stop under prefers-reduced-motion, which a host can switch on for everyone (Windows Server
+  // turns off animations by default). Test the animated app regardless of the host's setting.
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   const evaluate = async (expression) => {
     const r = await send('Runtime.evaluate', { expression: `(async () => { ${expression} })()`, awaitPromise: true, returnByValue: true });
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed');
@@ -103,11 +119,12 @@ try {
   let page = await cdp(await app.ws);
   check('app starts and renders Home', await waitFor(() => page.evaluate("return document.querySelector('#content')?.children.length > 0 && !document.querySelector('#sfLoading')")));
   check('first run creates a private data file', await waitFor(() => fs.existsSync(DATA)), DATA.replace(HOME, '~'));
-  check('data file is 0600', fs.existsSync(DATA) && (fs.statSync(DATA).mode & 0o777) === 0o600);
+  if (WIN) skipCheck('data file is 0600', 'Windows has no POSIX modes; the per-user profile ACL protects it');
+  else check('data file is 0600', fs.existsSync(DATA) && (fs.statSync(DATA).mode & 0o777) === 0o600);
   const firstRun = await page.evaluate("const d = (await window.studyflow.load()).data; return { subjects: d?.subjects?.length, classes: (d?.plans || []).filter((p) => p.category === 'Class').length, goals: d?.goals?.length, text: document.body.innerText }");
   check('SF-001: a first run starts empty (no subjects, classes, goals or personal names)', firstRun.subjects === 0 && firstRun.classes === 0 && firstRun.goals === 0 && !/Physics|Room P|Instructor|University meeting|Student representation/i.test(firstRun.text), JSON.stringify({ ...firstRun, text: undefined }));
   check('SF-001: the context-file bridge is gone', await page.evaluate("return !('readContext' in window.studyflow) && !('openContext' in window.studyflow)"));
-  check('preload bridge reports linux', (await page.evaluate('return window.studyflow.platform')) === 'linux');
+  check(`preload bridge reports ${process.platform}`, (await page.evaluate('return window.studyflow.platform')) === process.platform);
 
   // ---- a brand-new profile: empty, every module off, labelled navigation, skip link, guarded erase
   check('the app finishes starting up (page logic ready)', await waitFor(() => page.evaluate('return window.SFApp?.ready === true'), 90000));
@@ -228,6 +245,7 @@ try {
     const fields = [...modal.querySelectorAll('input:not([type=hidden]),select,textarea')]; fields.at(-1).focus(); await sleep(250);
     const r = fields.at(-1).getBoundingClientRect(), f = footer.getBoundingClientRect(), sticky = getComputedStyle(footer).position === 'sticky';
     out.clear = !sticky || r.bottom <= f.top + 1;
+    if (!out.clear) { const h = modal.querySelector('.modal-head')?.getBoundingClientRect(); out.rects = { field: [r.top, r.bottom].map(Math.round), tag: fields.at(-1).tagName, head: h && Math.round(h.bottom), foot: Math.round(f.top), modal: [modal.clientHeight, modal.scrollTop, modal.scrollHeight], win: [innerWidth, innerHeight] }; }
     modal.style.maxHeight = '';
     document.getElementById('subjectName').value = 'Accessibility check'; document.querySelector('[data-action="save-subject"]').click(); await sleep(400);
     out.focusAfterSave = document.activeElement?.tagName !== 'BODY' && document.activeElement?.isConnected === true;
@@ -322,7 +340,7 @@ try {
   check('Your Week shows seven days to drop plans on', week.days === 7 && week.drop === 7, JSON.stringify(week));
   const chips = await page.evaluate("document.querySelector('[data-page=\"Home\"]').click(); await new Promise(r => setTimeout(r, 200)); const n = document.querySelectorAll('#activityBar [data-quick-start]').length; document.querySelector('#activityBar [data-quick-start]').click(); await new Promise(r => setTimeout(r, 300)); const running = !!document.querySelector('#activityBar [data-timer=\"finish\"]'); document.querySelector('#activityBar [data-timer=\"finish\"]')?.click(); await new Promise(r => setTimeout(r, 300)); const asked = !!document.querySelector('#modal [data-action=\"keep-short\"]'); document.querySelector('#modal [data-action=\"keep-short\"]')?.click(); await new Promise(r => setTimeout(r, 300)); return { n, running, asked, stopped: !!document.querySelector('#activityBar [data-quick-start]') }");
   check('the bottom bar starts a timer with one tap and stops it (a session under a minute asks first)', chips.n === 5 && chips.running && chips.asked && chips.stopped, JSON.stringify(chips));
-  const barFile = path.join(HOME, '.local', 'state', 'studyflow', 'bar.json'), icsFile = path.join(HOME, '.local', 'share', 'studyflow', 'calendar.ics');
+  const barFile = path.join(DIRS.state, 'bar.json'), icsFile = path.join(DIRS.data, 'calendar.ics');
   check('the bar status and the calendar file are written', await waitFor(() => fs.existsSync(barFile) && fs.existsSync(icsFile), 8000) && JSON.parse(fs.readFileSync(barFile, 'utf8')).visible === true && /BEGIN:VCALENDAR/.test(fs.readFileSync(icsFile, 'utf8')));
   const help = await page.evaluate("document.querySelector('[data-page=\"Help\"]').click(); await new Promise(r => setTimeout(r, 150)); const t = document.querySelector('#content').innerText; document.querySelector('[data-page=\"Home\"]').click(); return /Planning rule/.test(t) && /Evidence limits/.test(t)");
   check('the rule boxes live on the Help page', help);
@@ -352,6 +370,10 @@ try {
     document.querySelector('[data-page="Home"]').click(); await sleep(500);
     const h = document.querySelector('#homeHero.sf-hero'); if (!h) return { absent: true, view: document.querySelector('#content')?.dataset.view, slot: !!document.querySelector('#homeHero'), slotHtml: (document.querySelector('#homeHero')?.innerHTML || '').length, btn: !!document.querySelector('[data-page="Home"]'), mode: window.SFCompanion?.getMode?.() };
     const st = () => h.querySelector('.sf-cat')?.getAttribute('data-state');
+    // The cat may be changing pose when Home opens (it falls asleep after 22:00), and it crosses the edge for a moment
+    // while it moves. The rule is about where it comes to rest, so wait (up to 4 s) until it stands still.
+    const catBox = () => { const r = h.querySelector('.sf-cat').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; };
+    for (let i = 0, still = 0, last = catBox(); i < 20 && still < 3; i++) { await sleep(200); const next = catBox(); still = next.every((v, k) => Math.abs(v - last[k]) < 3) ? still + 1 : 0; last = next; }
     const box = h.querySelector('.hero-laptop').getBoundingClientRect(), hb = h.getBoundingClientRect(), cb = h.querySelector('.sf-cat').getBoundingClientRect();
     const pr = h.parentElement.getBoundingClientRect(), pcs = getComputedStyle(h.parentElement), col = pr.width - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight) - (h.parentElement.offsetWidth - h.parentElement.clientWidth), inside = cb.left >= hb.left + 6 && cb.right <= hb.right - 6 && cb.top >= hb.top + 2 && cb.bottom <= hb.bottom - 2;
     return { role: h.getAttribute('role'), label: !!h.getAttribute('aria-label'), hidden: h.querySelector('svg').getAttribute('aria-hidden'), laptopShare: Math.round(box.width / hb.width * 100), fullWidth: hb.width >= Math.min(col, 1040) - 3, heroW: Math.round(hb.width), heroH: Math.round(hb.height), catInside: inside, catOverLaptop: cb.left < box.right - 4 && cb.right > box.left + 4 && cb.top < box.bottom && cb.bottom > box.top, first: st(), count: window.SFHero.count(),
@@ -419,7 +441,7 @@ try {
   const petInfo = await page.evaluate(`const b = document.getElementById('petCat'); if (!b) return { absent: true }; const r = b.getBoundingClientRect();
     window.SFCompanion.debugAdvance(70000); // let cooldowns pass
     window.__st = []; const st = document.getElementById('sfCatStatus'); new MutationObserver(() => { if (st.textContent) window.__st.push(st.textContent); }).observe(st, { childList: true, characterData: true, subtree: true });
-    b.focus(); return { hidden: b.hidden, w: Math.round(r.width), h: Math.round(r.height), label: b.getAttribute('aria-label'), tag: b.tagName, focused: document.activeElement === b, inLive: !!b.closest('[aria-live]'), outline: getComputedStyle(b).outlineStyle };`);
+    b.focus(); return { hidden: b.hidden, w: Math.round(r.width), h: Math.round(r.height), label: b.getAttribute('aria-label'), tag: b.tagName, focused: document.activeElement === b, inLive: !!b.closest('[aria-live]'), outline: getComputedStyle(b).outlineStyle, behindInert: !!b.closest('[inert]'), dialog: ([...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].filter((d) => d.offsetParent || d.open).map((d) => (d.id || '') + ':' + (d.getAttribute('aria-label') || d.textContent || '').trim().slice(0, 60))[0] || null), active: document.activeElement?.id || document.activeElement?.tagName };`);
   const key = (type) => page.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined });
   await key('keyDown'); await key('keyUp'); await new Promise((r) => setTimeout(r, 500));
   const purr1 = await page.evaluate(`const C = window.SFCompanion; return { purring: C.debugState().purring, text: document.getElementById('sfCatStatus').textContent, eyeDown: window.SFHero.debugCat().eyeDown, bubble: !!document.querySelector('#homeHero .hero-bubble'), ambient: document.querySelectorAll('#sfCompanion [aria-live],#sfCompanion [role=status]').length };`);
@@ -483,7 +505,8 @@ try {
   check('no console errors while the cat reacts', page.problems.length === 0, page.problems.slice(0, 3).join(' | '));
 
   const folder = await page.evaluate('return window.studyflow.defaultFolder()');
-  check('SF-028: the default materials folder is "Course materials" in the XDG Documents dir', folder.startsWith(HOME) && path.basename(folder) === 'Course materials', folder.replace(HOME, '~'));
+  // Windows resolves the Documents folder from USERPROFILE (set to HOME here) unless it is redirected, e.g. to OneDrive.
+  check('SF-028: the default materials folder is "Course materials" in the Documents dir', folder.startsWith(HOME) && path.basename(folder) === 'Course materials', folder.replace(HOME, '~'));
   const mat = fs.mkdtempSync(path.join(HOME, 'studyflow-e2e-mat-'));
   fs.mkdirSync(path.join(mat, 'OS'));
   fs.writeFileSync(path.join(mat, 'OS', 'unit2.md'), '# Round robin and MLFQ');
@@ -505,15 +528,15 @@ try {
   check('IPC rejects relative paths', /absolute path/.test(rejected));
   // SF-024: only files inside the materials folder; symlinks cannot lead out; only documents open; no other folder
   const outside = path.join(HOME, 'secret.md'); fs.writeFileSync(outside, 'private');
-  fs.symlinkSync(outside, path.join(mat, 'OS', 'link.md')); fs.symlinkSync('/etc', path.join(mat, 'etc-link'));
+  fs.symlinkSync(outside, path.join(mat, 'OS', 'link.md')); fs.symlinkSync(SYSTEM_DIR, path.join(mat, 'etc-link'));
   fs.writeFileSync(path.join(mat, 'OS', 'run.desktop'), '[Desktop Entry]\nExec=xterm');
   const gate = await page.evaluate(`const g = window.studyflow; const r = (p) => g.extractText(p).then((x) => x.supported ? 'read' : x.reason);
-    return { outside: await r(${JSON.stringify(outside)}), symlink: await r(${JSON.stringify(path.join(mat, 'OS', 'link.md'))}), etc: await r('/etc/hostname'),
+    return { outside: await r(${JSON.stringify(outside)}), symlink: await r(${JSON.stringify(path.join(mat, 'OS', 'link.md'))}), etc: await r(${JSON.stringify(SYSTEM_FILE)}),
       open: await g.openFile(${JSON.stringify(path.join(mat, 'OS', 'run.desktop'))}).then(() => 'opened', (e) => e.message),
       rescan: (await g.scanFolder(${JSON.stringify(mat)})).files.map((f) => f.name).sort(), otherFolder: (await g.scanFolder(${JSON.stringify(HOME)})).error || 'scanned' }`);
-  check('SF-024: reading outside the materials folder, through a symlink, or /etc is refused', /outside your materials folder/.test(gate.outside) && /outside/.test(gate.symlink) && /outside/.test(gate.etc), JSON.stringify(gate));
+  check('SF-024: reading outside the materials folder, through a symlink, or a system file is refused', /outside your materials folder/.test(gate.outside) && /outside/.test(gate.symlink) && /outside/.test(gate.etc), JSON.stringify(gate));
   check('SF-024: a .desktop file is never opened; symlinked folders leaving it are not scanned; another folder is refused', /Only documents/.test(gate.open) && JSON.stringify(gate.rescan) === JSON.stringify(['notes.pdf', 'unit2.md']) && /Choose the materials folder/.test(gate.otherFolder), JSON.stringify(gate));
-  const nav = await page.evaluate("const before = location.href; location.href = 'file:///etc/hostname'; await new Promise((r) => setTimeout(r, 800)); return location.href === before");
+  const nav = await page.evaluate(`const before = location.href; location.href = ${JSON.stringify(pathToFileURL(SYSTEM_FILE).href)}; await new Promise((r) => setTimeout(r, 800)); return location.href === before`);
   check('SF-024: navigation to another local file is blocked', nav);
   const badSave = await page.evaluate("try { await window.studyflow.save({ schema: 1, tasks: 'oops' }); return 'saved'; } catch (e) { return String(e.message); }");
   check('SF-024: the main process refuses to save data of the wrong shape', /Refusing to save/.test(badSave) && JSON.parse(fs.readFileSync(DATA, 'utf8')).schema === 1, badSave.slice(0, 120));
@@ -534,7 +557,7 @@ try {
   check('key status reports env sources and the keyring backend', keys.claudeSource === 'env' && keys.geminiSource === 'env', `backend=${keys.backend}, encryption=${keys.encryption}`);
   if (process.env.SF_E2E_KEYRING) {
     const saved = await page.evaluate(`try { return await window.studyflow.llmSetKey('gemini', '${FAKE_GEMINI_KEY}'); } catch (e) { return e.message; }`);
-    const keyFile = path.join(HOME, '.local', 'share', 'studyflow', 'keys', 'llm-key-gemini.bin');
+    const keyFile = path.join(DIRS.data, 'keys', 'llm-key-gemini.bin');
     check('key saved through the system keyring', saved === true && fs.existsSync(keyFile) && !fs.readFileSync(keyFile, 'latin1').includes(FAKE_GEMINI_KEY), String(saved));
     check('saved key is used for requests', (await page.evaluate("return window.studyflow.geminiChat({ prompt: 'hi' })")) === 'gemini ok');
     await page.evaluate("return window.studyflow.llmClearKey('gemini')");
@@ -545,13 +568,31 @@ try {
   check('voice status answers', typeof voice.ready === 'boolean', `engine=${voice.engineSource}, canBuild=${voice.canBuild}`);
   check('voice transcription over IPC (fake engine)', (await page.evaluate('return window.studyflow.voiceTranscribe(new Float32Array(16000), "", "es")')) === 'hola, fui a física');
 
-  const autostart = path.join(HOME, '.config', 'autostart', 'studyflow.desktop');
-  check('autostart refused for a dev checkout without the launcher', (await page.evaluate('return window.studyflow.setStartup(true)')) === false && !fs.existsSync(autostart));
-  fs.mkdirSync(path.join(HOME, '.local', 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(HOME, '.local', 'bin', 'studyflow'), '#!/bin/sh\n', { mode: 0o755 });
-  check('autostart entry written when installed', (await page.evaluate('return window.studyflow.setStartup(true)')) === true && /Exec=.*studyflow --hidden/.test(fs.readFileSync(autostart, 'utf8')));
-  await page.evaluate('return window.studyflow.setStartup(false)');
-  check('autostart entry removed', !fs.existsSync(autostart));
+  if (WIN) {
+    // The Run value is per user, not per HOME: only the refusal is checked here; test/e2e/windows-install.mjs turns it on
+    // and off in an installed build.
+    const runKey = () => spawnSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'], { encoding: 'utf8' }).stdout || '';
+    // A value Electron's login item could write: named after the AppUserModelId (electron.app.Electron in a dev checkout,
+    // com.squirrel.StudyFlow.studyflow installed), or starting electron.exe, studyflow.exe or Update.exe --processStart studyflow.exe.
+    // Whole names and program basenames only: other apps' values ("Electronic Arts\EA Desktop") must not count.
+    const ourRunValue = (line) => {
+      const m = /^\s+(.+?)\s{4}REG_\w+\s{4}(.*)$/.exec(line);
+      if (!m) return false;
+      const [, name, data] = m;
+      const exe = path.win32.basename((/^"([^"]+)"/.exec(data) || /^(\S+)/.exec(data) || [])[1] || '').toLowerCase();
+      return /^electron\.app\.|studyflow/i.test(name) || exe === 'electron.exe' || exe === 'studyflow.exe' || (exe === 'update.exe' && /--processStart\s+"?studyflow\.exe/i.test(data));
+    };
+    check('start at sign-in refused for a dev checkout (no Run value written)', (await page.evaluate('return window.studyflow.setStartup(true)')) === false && !runKey().split(/\r?\n/).some(ourRunValue));
+    skipCheck('autostart entry written when installed / removed', 'XDG autostart file, Linux only');
+  } else {
+    const autostart = path.join(HOME, '.config', 'autostart', 'studyflow.desktop');
+    check('autostart refused for a dev checkout without the launcher', (await page.evaluate('return window.studyflow.setStartup(true)')) === false && !fs.existsSync(autostart));
+    fs.mkdirSync(path.join(HOME, '.local', 'bin'), { recursive: true });
+    fs.writeFileSync(path.join(HOME, '.local', 'bin', 'studyflow'), '#!/bin/sh\n', { mode: 0o755 });
+    check('autostart entry written when installed', (await page.evaluate('return window.studyflow.setStartup(true)')) === true && /Exec=.*studyflow --hidden/.test(fs.readFileSync(autostart, 'utf8')));
+    await page.evaluate('return window.studyflow.setStartup(false)');
+    check('autostart entry removed', !fs.existsSync(autostart));
+  }
   check('idle time is readable', typeof (await page.evaluate('return window.studyflow.idleSeconds()')) === 'number');
 
   await page.evaluate("window.__spoke = 0; window.studyflow.onSpeak(() => { window.__spoke++; }); return true");
@@ -649,7 +690,7 @@ try {
   page.close();
   await app.exited;
 
-  const logFile = path.join(HOME, '.local', 'state', 'studyflow', 'logs', 'main.log');
+  const logFile = path.join(DIRS.state, 'logs', 'main.log');
   const logText = fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '';
   check('main log written', /"msg":"start"/.test(logText) && /"msg":"quit"/.test(logText));
   check('log contains no API keys', !logText.includes(FAKE_GEMINI_KEY) && !logText.includes(FAKE_CLAUDE_KEY));

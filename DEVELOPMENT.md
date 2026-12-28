@@ -7,7 +7,7 @@
 ./run.sh                     # starts Electron from the checkout (args pass through, e.g. --hidden)
 ```
 
-Node 22+ is required (24 LTS recommended). `npm ci` also downloads the Electron binary (a couple of hundred MB, from GitHub releases); that is the only network use of the setup. If you only want to run the unit tests and the linter, `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci` skips it (then `./run.sh`, `./test.sh e2e` and packaging will not work). npm may print a warning that the install script of `electron-winstaller` was blocked; it is only needed to build the Windows installer and can be ignored on Linux.
+Node 22.13 or newer is required (`engines` in `package.json`, the minimum of Electron Forge 8). CI runs on Node 24, and the Windows build is also checked on Node 26. `npm ci` also downloads the Electron binary (a couple of hundred MB, from GitHub releases); that is the only network use of the setup. If you only want to run the unit tests and the linter, `ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci` skips it (then `./run.sh`, `./test.sh e2e` and packaging will not work). npm may print a warning that the install script of `electron-winstaller` was blocked; it is only needed to build the Windows installer and can be ignored on Linux. On x64 Windows it can be ignored too: the script only copies the 7-Zip binary for the host architecture to `vendor/7z.exe`, and the package already ships the x64 one there.
 
 Use a throwaway profile so you do not touch your real data:
 
@@ -36,7 +36,7 @@ Expected result on a clean checkout: all unit tests pass (the count grows with t
 
 `npm run format` (Prettier check) is available but not part of CI and not applied to the existing code, so it reports many files; do not run `prettier --write` over the repository in an unrelated change.
 
-CI: `ci.yml` runs `npm ci`, `npm run lint`, `npm test` and the licence check on Ubuntu; `security.yml` runs `npm audit` (runtime dependencies fail on high severity) and gitleaks; `build.yml` builds on Windows and Linux; `release.yml` is manual (see [RELEASE_PROCEDURE.md](RELEASE_PROCEDURE.md)). None runs the e2e or live suites. The workflows have not been run on GitHub yet.
+CI: `ci.yml` runs `npm ci`, `npm run lint`, `npm test`, the e2e smoke test (under Xvfb) and the licence check on Ubuntu, and lint, `npm test` and the e2e smoke test on `windows-2022`; `security.yml` runs `npm audit` (runtime dependencies fail on high severity) and gitleaks; `build.yml` runs the unit tests and builds on Windows and Linux, and on Windows installs, runs and uninstalls the Squirrel build (`test/e2e/windows-install.mjs`, only for a throwaway machine); `release.yml` builds the Linux release from a tag (see [RELEASE_PROCEDURE.md](RELEASE_PROCEDURE.md)). None runs the live suite.
 
 ## Packaging
 
@@ -52,4 +52,4 @@ CI: `ci.yml` runs `npm ci`, `npm run lint`, `npm test` and the licence check on 
 
 ## Known gaps for developers
 
-No type-checker is configured. There is no Windows build. The e2e suite was not run for this documentation (it opens a window); the commands above for `npm ci`, `npm test`, `npm run lint`, `npm run licenses` and `npm run notices` were run in a fresh clone.
+No type-checker is configured. Windows is released from 0.2.0; it is tested in CI and was checked by hand on Windows 11 (see [INSTALLATION_WINDOWS.md](INSTALLATION_WINDOWS.md) for what is still open). The e2e suite was not run for this documentation (it opens a window); the commands above for `npm ci`, `npm test`, `npm run lint`, `npm run licenses` and `npm run notices` were run in a fresh clone.

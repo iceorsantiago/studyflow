@@ -6,6 +6,10 @@ const path = require('node:path');
 const { tempDir } = require('./helpers.cjs');
 const { createFileGate, sameFileUrl } = require('../../src/main/fileaccess.cjs');
 
+// A system folder and file that exist outside home on this host.
+const SYSTEM_DIR = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'drivers', 'etc') : '/etc';
+const SYSTEM_FILE = process.platform === 'win32' ? path.join(SYSTEM_DIR, 'hosts') : '/etc/passwd';
+
 function setup(t) {
   const home = tempDir(t), mat = path.join(home, 'Documents', 'materials');
   fs.mkdirSync(path.join(mat, 'unit'), { recursive: true });
@@ -27,7 +31,7 @@ test('the first folder proposed inside home is adopted once; others need the dia
   assert.equal(saved(), fs.realpathSync(mat));
   assert.equal(gate.folder(path.join(mat, 'unit')), fs.realpathSync(path.join(mat, 'unit')), 'subfolders are fine');
   assert.throws(() => gate.folder(path.join(home, 'Documents')), /Choose the materials folder/);
-  assert.throws(() => gate.folder('/etc'), /Choose the materials folder/);
+  assert.throws(() => gate.folder(SYSTEM_DIR), /Choose the materials folder/);
   assert.equal(gate.choose(path.join(home, 'Documents')), fs.realpathSync(path.join(home, 'Documents')), 'the dialog can change it');
 });
 
@@ -41,7 +45,7 @@ test('files must resolve inside the folder; symlink escapes and other paths are 
   assert.throws(() => gate.file(path.join(mat, 'unit', '..', '..', '..', 'secret.txt')), /outside|not found/);
   assert.throws(() => gate.file('relative.md'), /absolute path/);
   assert.throws(() => gate.file(path.join(mat, 'unit')), /Not a file/);
-  assert.throws(() => gate.file('/etc/passwd'), /outside/);
+  assert.throws(() => gate.file(SYSTEM_FILE), /outside/);
 });
 
 test('only documents and images can be opened; never scripts or .desktop launchers', (t) => {

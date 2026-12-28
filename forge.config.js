@@ -9,6 +9,9 @@ module.exports = {
     name: 'StudyFlow',
     executableName: 'studyflow',
     icon,
+    // Windows file properties of studyflow.exe (Electron's defaults say "Copyright (C) 2015 GitHub, Inc.")
+    appCopyright: 'Copyright (c) 2026 iceorsantiago',
+    win32metadata: { CompanyName: 'iceorsantiago', ProductName: 'StudyFlow', FileDescription: 'StudyFlow' },
     asar: true,
     // Keep personal material, scratch output, tests and repo internals out of the package.
     ignore: [
@@ -23,6 +26,8 @@ module.exports = {
       /^\/[^/]+\.(sh|md)$/,
       // personal setup files and QA material never ship
       /^\/(profiles|qa-evidence|\.wip|vendor|scripts|\.github)(\/|$)/,
+      // Claude Code settings and agent worktrees (full checkouts with their own node_modules and build output)
+      /^\/\.claude(\/|$)/,
       /^\/(FIX_PROMPT\.json|QA_AUDIT\.md)$/
     ]
   },
@@ -67,8 +72,13 @@ module.exports = {
       platforms: ['win32'],
       // name + exe decide the Squirrel AppUserModelID (com.squirrel.StudyFlow.studyflow, set in main.cjs) and the per-user
       // install folder %LOCALAPPDATA%\StudyFlow. Install/uninstall events are handled in src/main/squirrel.cjs; uninstall
-      // removes only the app and its shortcuts, never %APPDATA%\studyflow or %LOCALAPPDATA%\studyflow (the user's data).
-      config: { name: 'StudyFlow', exe: 'studyflow.exe', setupExe: 'StudyFlow-Setup.exe', setupIcon: path.join(__dirname, 'assets', 'icon.ico'), noMsi: true }
+      // deletes %LOCALAPPDATA%\StudyFlow with everything in it, so user data lives elsewhere: %APPDATA%\studyflow and
+      // %LOCALAPPDATA%\studyflow-data (not %LOCALAPPDATA%\studyflow, which is the same folder: Windows ignores case).
+      // nuspecTemplate: the stock template without squirrel.exe in the app folder. Squirrel 2.0.1 keeps that file open
+      // during the uninstall, which then leaves it and often studyflow.exe behind (see the template's comment).
+      // title and description: Setup.exe's ProductName and FileDescription and the shortcut tooltip come from the package
+      // description, which would otherwise be the long package.json sentence.
+      config: { name: 'StudyFlow', title: 'StudyFlow', description: 'StudyFlow', exe: 'studyflow.exe', setupExe: 'StudyFlow-Setup.exe', setupIcon: path.join(__dirname, 'assets', 'icon.ico'), noMsi: true, nuspecTemplate: path.join(__dirname, 'packaging', 'squirrel.nuspectemplate') }
     },
     {
       name: '@electron-forge/maker-deb',

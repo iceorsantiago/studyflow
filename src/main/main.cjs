@@ -6,7 +6,8 @@ const path = require('node:path');
 
 // Squirrel.Windows runs the app once per install/update/uninstall event and expects it to exit at once.
 // This must come before anything else touches the disk, the single-instance lock or a window.
-if (require('./squirrel.cjs').handleSquirrelEvent({ app })) return;
+const squirrel = require('./squirrel.cjs');
+if (squirrel.handleSquirrelEvent({ app, shell })) return;
 
 const { resolvePaths } = require('./paths.cjs');
 const { loadEnvFiles } = require('./env.cjs');
@@ -18,7 +19,7 @@ const { createRouter, EFFORTS: ROUTE_EFFORTS } = require('./llm/router.cjs');
 const { createClaude } = require('./llm/claude.cjs');
 const { createGemini } = require('./llm/gemini.cjs');
 const materials = require('./materials.cjs');
-const { setAutostart, setLoginItem } = require('./autostart.cjs');
+const { setAutostart, setLoginItem, linuxLaunchCommand } = require('./autostart.cjs');
 const { windowsPathProblem } = require('./winpaths.cjs');
 const { createDataKey } = require('./datakey.cjs');
 const voiceModule = require('./voice.cjs');
@@ -35,8 +36,8 @@ const ICON = path.join(ROOT, 'assets', process.platform === 'win32' ? 'icon.ico'
 app.setName('studyflow');
 if (process.env.SF_PROFILE_DIR) app.setPath('userData', process.env.SF_PROFILE_DIR);
 // Windows notifications (and the taskbar grouping) need the AppUserModelID Squirrel registers: com.squirrel.<name>.<exe>.
-// Not verified on Windows.
-if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('com.squirrel.StudyFlow.studyflow');
+// The first notification also makes Electron add its own Start Menu shortcut, which the uninstall removes (squirrel.cjs).
+if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId(squirrel.APP_USER_MODEL_ID);
 const paths = resolvePaths({ documents: (() => { try { return app.getPath('documents'); } catch { return undefined; } })() });
 loadEnvFiles([paths.envFile, path.join(ROOT, '.env')]);
 const log = createLogger({ dir: paths.logs });
@@ -79,13 +80,8 @@ const openaiStt = createOpenAIStt({ getKey: () => secrets.read('openai'), log, c
 const gate = createFileGate({ getRoot: () => readUi().materialsFolder || '', setRoot: (dir) => writeUi({ materialsFolder: dir }), home: require('node:os').homedir(), defaultRoot: paths.materials });
 const voice = voiceModule.createVoice({ dir: paths.voice, log, customEngine: () => readUi().whisperCli || '' });
 
-// A stable command for the autostart entry: the installed launcher, or the packaged binary.
-const launchCommand = () => {
-  if (process.platform !== 'linux') return null; // Windows/macOS use the login item API (autostart.cjs), not this command
-  const launcher = path.join(require('node:os').homedir(), '.local', 'bin', 'studyflow');
-  if (fs.existsSync(launcher)) return [launcher];
-  return app.isPackaged ? [process.execPath] : null;
-};
+// A stable command for the autostart entry. Windows/macOS use the login item API (autostart.cjs), not this command.
+const launchCommand = () => (process.platform === 'linux' ? linuxLaunchCommand({ packaged: app.isPackaged }) : null);
 
 function showWindow() {
   if (!win) { createWindow(); return; }
@@ -227,13 +223,15 @@ function registerIpc() {
   ipcMain.handle('app:default-folder', () => paths.materials);
   // Defaults a new install takes from the environment (.env or SF_* variables).
   ipcMain.handle('app:env-defaults', () => ({ ollamaUrl: /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\/?$/.test(process.env.SF_OLLAMA_URL || '') ? process.env.SF_OLLAMA_URL : '' }));
-  ipcMain.handle('app:idle-seconds', () => powerMonitor.getSystemIdleTime());
+  // SF_IDLE_SECONDS (tests only) fixes the idle time the page sees, so the end-to-end test does not depend on whether
+  // someone has touched this computer lately (a long real idle time opens the "Still working on this?" prompt).
+  ipcMain.handle('app:idle-seconds', () => (/^\d+$/.test(process.env.SF_IDLE_SECONDS || '') ? Number(process.env.SF_IDLE_SECONDS) : powerMonitor.getSystemIdleTime()));
   ipcMain.handle('app:startup', (_event, enabled) => {
     try {
       const result = process.platform === 'linux' ? setAutostart({ file: paths.autostart, command: launchCommand() }, !!enabled) : setLoginItem({ app }, !!enabled);
-      return result.ok;
+      return { ok: !!result.ok, reason: result.reason || '' };
     }
-    catch (error) { log.warn('autostart failed', { error }); return false; }
+    catch (error) { log.warn('autostart failed', { error }); return { ok: false, reason: '' }; }
   });
   ipcMain.handle('app:notify', (_event, { title, body, action } = {}) => notify(String(title || ''), String(body || ''), action === 'speak' ? 'speak' : ''));
   ipcMain.handle('app:installed', () => app.isPackaged || (process.platform === 'linux' && fs.existsSync(path.join(require('node:os').homedir(), '.local', 'bin', 'studyflow'))));

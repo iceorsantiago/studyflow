@@ -22,3 +22,5 @@ ggml-*.bin
 profiles/
 ACADEMIC_CONTEXT.md
 beta-evidence/
+# Claude Code local settings and agent worktrees
+.claude/

@@ -9,7 +9,7 @@ const { tempDir } = require('./helpers.cjs');
 const { deleteAllData, safeRoot, CONFIRM_TOKEN } = require('../../src/main/erase.cjs');
 const { createStore } = require('../../src/main/store.cjs');
 
-const tree = (dir) => fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).sort() : [];
+const tree = (dir) => fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map((p) => p.split(path.sep).join('/')).sort() : [];
 const isMine = (p) => p.startsWith('.local/share/studyflow/') || p.startsWith('.local/state/studyflow/') || p === '.local/share/studyflow' || p === '.local/state/studyflow';
 function world(t) {
   const base = tempDir(t), home = path.join(base, 'home'), data = path.join(home, '.local', 'share', 'studyflow'), state = path.join(home, '.local', 'state', 'studyflow');

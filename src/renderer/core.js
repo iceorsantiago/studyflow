@@ -1586,5 +1586,37 @@ ${input.fixed.join('\n')}`;
     return '';
   }
 
-  return { goalDueProblem, findOverlaps, DEFAULT_DOMAINS, DEFAULT_ITEMS, createCore, csvCell, toCsv, parseIcs, icsPlans, entryCheck, confirmedWeight, changePlan, validateState, setupRecords, exportSetup, cleanError, saveErrorText, isoDay, hhmm, toMin, fromMin, addHours, addDays, normTime, plain, pad2, DEFAULT_CATEGORIES, STUDY_CATEGORIES, GRADE_SCALES, WEEKDAY_WORDS, TASK_KINDS, KIND_LABEL, kindFromWords, reminderStage, reminderText };
+  /** Text that depends on the operating system (window.studyflow.platform: 'linux', 'win32' or 'darwin'). */
+  function platformText(platform) {
+    const win = platform === 'win32', linux = platform === 'linux';
+    return {
+      startupNotSet: win ? 'It applies once StudyFlow is installed with StudyFlow-Setup.exe (the Windows installer).' : linux ? 'It applies once the app is installed with ./install.sh.' : 'It applies once the app is installed.',
+      supported: win ? 'Supported on Windows x64 (tested on Windows 11 and in CI) and Linux x64; macOS is not supported.' : linux ? 'Supported on Linux x64 (tested on Debian 13) and Windows x64; macOS is not supported.' : 'This system is not supported or tested. StudyFlow supports Linux x64; Windows is experimental.',
+      updates: win ? 'There is no automatic update. To update, run the newer StudyFlow-Setup.exe. Your data is kept.' : linux ? 'There is no automatic update. To update, install the newer .deb (sudo apt install ./studyflow_VERSION_amd64.deb) or run ./install.sh again from the newer source. Your data is kept.' : 'There is no automatic update. To update, install the newer version over this one. Your data is kept.',
+      keyStore: win ? 'Windows data protection (DPAPI) for your account' : linux ? 'a system keyring (gnome-keyring, the Secret Service)' : 'the system keychain',
+      unlockKey: win ? 'Windows did not unlock the key. Sign in to Windows with the account that turned encryption on, then try again.' : linux ? 'The keyring did not unlock the key. Unlock gnome-keyring, then try again.' : 'The keychain did not unlock the key. Unlock it, then try again.',
+      ollamaDownload: `https://ollama.com/download/${win ? 'windows' : platform === 'darwin' ? 'mac' : 'linux'}`,
+      voiceNoTools: win ? 'Voice typing needs a speech engine. StudyFlow cannot build one on Windows: download whisper-cli.exe from the whisper.cpp releases and choose it.' : 'Voice typing needs a speech engine, and this computer lacks the tools to build one (cmake and g++).',
+      voiceGpu: win ? 'Accurate needs a GPU build of whisper-cli.exe for good speed (choose one from the whisper.cpp releases); without it, it takes about as long as the recording.' : 'Accurate needs the GPU engine for good speed; without it, it takes about as long as the recording. Install libvulkan-dev, glslc and spirv-headers, then choose it again.'
+    };
+  }
+
+  /**
+   * One row per saved API key (Gemini, Claude, OpenAI), whatever AI provider is selected, so any saved key can be seen
+   * and removed. status: what secrets.status() returns. A key from the environment or .env cannot be removed here.
+   */
+  function savedKeyRows(status) {
+    const names = { gemini: 'Gemini', claude: 'Claude', openai: 'OpenAI (voice typing)' };
+    return Object.keys(names).filter((p) => status && status[p]).map((p) => {
+      const source = status[`${p}Source`] || null, decrypts = status[`${p}Decrypts`];
+      const text = source === 'env' ? 'Set in the environment or the .env file; remove it there.'
+        // Off Windows, a locked keyring fails the same way as a key from another computer: never suggest removing it first.
+        : decrypts === false && status.backend !== 'dpapi' ? 'Saved, but it could not be decrypted just now. Your keyring may be locked: unlock it and restart StudyFlow. Only if this message stays, remove the key and save it again.'
+        : decrypts === false ? 'Saved, but it cannot be decrypted on this computer (it was probably saved on another computer or user account). Remove it and save it again.'
+        : decrypts === true ? 'Saved and encrypted; it decrypts on this computer.' : 'Saved and encrypted.';
+      return { provider: p, name: names[p], source, decrypts: decrypts ?? null, removable: source === 'keyring', text };
+    });
+  }
+
+  return { platformText, savedKeyRows, goalDueProblem, findOverlaps, DEFAULT_DOMAINS, DEFAULT_ITEMS, createCore, csvCell, toCsv, parseIcs, icsPlans, entryCheck, confirmedWeight, changePlan, validateState, setupRecords, exportSetup, cleanError, saveErrorText, isoDay, hhmm, toMin, fromMin, addHours, addDays, normTime, plain, pad2, DEFAULT_CATEGORIES, STUDY_CATEGORIES, GRADE_SCALES, WEEKDAY_WORDS, TASK_KINDS, KIND_LABEL, kindFromWords, reminderStage, reminderText };
 });

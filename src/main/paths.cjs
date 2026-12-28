@@ -8,11 +8,14 @@ const APP_ID = 'studyflow';
 // Per platform:
 //   linux   XDG folders (~/.config, ~/.local/share, ~/.local/state, ~/.cache), unchanged since 0.1.
 //   win32   %APPDATA%\studyflow (Electron's own profile, roaming), and everything else machine-local under
-//           %LOCALAPPDATA%\studyflow\{data,state,cache}: keys encrypted with DPAPI only open on this machine
-//           and user, so they must not roam with the profile.
+//           %LOCALAPPDATA%\studyflow-data\{data,state,cache}: keys encrypted with DPAPI only open on this machine
+//           and user, so they must not roam with the profile. Not %LOCALAPPDATA%\studyflow: Windows folder names
+//           ignore case, so that is the Squirrel install folder %LOCALAPPDATA%\StudyFlow, which the uninstaller deletes
+//           with everything in it.
 //   darwin  ~/Library/Application Support/studyflow. Unsupported and untested; the paths only keep it from
 //           writing Linux-style dot folders.
 // Every folder is named after APP_ID, so two Electron apps with different ids never share a folder.
+const WINDOWS_LOCAL_DIR = `${APP_ID}-data`;
 function xdg(env, home, P) {
   const pick = (name, fallback) => (env[name] && P.isAbsolute(env[name]) ? env[name] : P.join(home, fallback));
   return {
@@ -29,7 +32,7 @@ const winAbsolute = (value) => typeof value === 'string' && /^(?:[A-Za-z]:[\\/]|
 function windows(env, home, P) {
   const pick = (name, fallback) => (winAbsolute(env[name]) ? env[name] : P.join(home, ...fallback));
   const roaming = pick('APPDATA', ['AppData', 'Roaming']);
-  const local = P.join(pick('LOCALAPPDATA', ['AppData', 'Local']), APP_ID);
+  const local = P.join(pick('LOCALAPPDATA', ['AppData', 'Local']), WINDOWS_LOCAL_DIR);
   return { config: P.join(roaming, APP_ID), data: P.join(local, 'data'), state: P.join(local, 'state'), cache: P.join(local, 'cache'), autostart: null };
 }
 function mac(home, P) {
@@ -68,4 +71,4 @@ function resolvePaths({ env = process.env, home = os.homedir(), documents, platf
   };
 }
 
-module.exports = { APP_ID, resolvePaths };
+module.exports = { APP_ID, WINDOWS_LOCAL_DIR, resolvePaths };

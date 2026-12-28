@@ -1,8 +1,8 @@
 {
   "name": "studyflow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "A private, local-first study and time command center for students on Linux",
+  "description": "A private, local-first study and time command center for students",
   "main": "src/main/main.cjs",
   "scripts": {
     "start": "electron-forge start",
@@ -41,9 +41,12 @@
     "pdfjs-dist": "^6.4.299",
     "xlsx": "file:vendor/xlsx-0.20.3.tgz"
   },
-  "author": "Santiago Aispur",
+  "overrides": {
+    "node-gyp": "^13.2.0"
+  },
+  "author": "iceorsantiago",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   }
 }
