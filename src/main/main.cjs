@@ -19,7 +19,7 @@ const { createRouter, EFFORTS: ROUTE_EFFORTS } = require('./llm/router.cjs');
 const { createClaude } = require('./llm/claude.cjs');
 const { createGemini } = require('./llm/gemini.cjs');
 const materials = require('./materials.cjs');
-const { setAutostart, setLoginItem } = require('./autostart.cjs');
+const { setAutostart, setLoginItem, linuxLaunchCommand } = require('./autostart.cjs');
 const { windowsPathProblem } = require('./winpaths.cjs');
 const { createDataKey } = require('./datakey.cjs');
 const voiceModule = require('./voice.cjs');
@@ -80,13 +80,8 @@ const openaiStt = createOpenAIStt({ getKey: () => secrets.read('openai'), log, c
 const gate = createFileGate({ getRoot: () => readUi().materialsFolder || '', setRoot: (dir) => writeUi({ materialsFolder: dir }), home: require('node:os').homedir(), defaultRoot: paths.materials });
 const voice = voiceModule.createVoice({ dir: paths.voice, log, customEngine: () => readUi().whisperCli || '' });
 
-// A stable command for the autostart entry: the installed launcher, or the packaged binary.
-const launchCommand = () => {
-  if (process.platform !== 'linux') return null; // Windows/macOS use the login item API (autostart.cjs), not this command
-  const launcher = path.join(require('node:os').homedir(), '.local', 'bin', 'studyflow');
-  if (fs.existsSync(launcher)) return [launcher];
-  return app.isPackaged ? [process.execPath] : null;
-};
+// A stable command for the autostart entry. Windows/macOS use the login item API (autostart.cjs), not this command.
+const launchCommand = () => (process.platform === 'linux' ? linuxLaunchCommand({ packaged: app.isPackaged }) : null);
 
 function showWindow() {
   if (!win) { createWindow(); return; }

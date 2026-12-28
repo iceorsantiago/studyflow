@@ -1,6 +1,7 @@
 // "Start when I sign in" on Linux: an XDG autostart entry in ~/.config/autostart.
 // niri starts these through its session (xdg-autostart via systemd --user).
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 // Desktop Entry Exec quoting: wrap in double quotes and escape \ " ` $.
@@ -18,6 +19,21 @@ function desktopEntry(command) {
     'X-GNOME-Autostart-enabled=true',
     ''
   ].join('\n');
+}
+
+/**
+ * How to launch the app on Linux from a path that is still there at the next sign-in: the launcher from ./install.sh, the
+ * AppImage file, or the packaged binary; null for a development checkout.
+ * Inside an AppImage, execPath is a temporary mount (/tmp/.mount_...) that disappears on exit, so the file itself (APPIMAGE,
+ * set by the AppImage runtime) is used. Both variables are inherited by child processes, so they only count when this
+ * binary really runs from that mount (APPDIR), not when another AppImage, such as a terminal, started the app.
+ */
+function linuxLaunchCommand({ env = process.env, home = os.homedir(), execPath = process.execPath, packaged = false, exists = fs.existsSync }) {
+  const launcher = path.join(home, '.local', 'bin', 'studyflow');
+  if (exists(launcher)) return [launcher];
+  if (!packaged) return null;
+  if (env.APPIMAGE && env.APPDIR && execPath.startsWith(`${env.APPDIR.replace(/\/+$/, '')}/`)) return [env.APPIMAGE];
+  return [execPath];
 }
 
 /**
@@ -64,4 +80,4 @@ function setLoginItem({ app, platform, execPath, exists }, enabled) {
   return { ok: on === !!enabled, enabled: on };
 }
 
-module.exports = { setAutostart, setLoginItem, loginItemOptions, desktopEntry, quoteExec };
+module.exports = { linuxLaunchCommand, setAutostart, setLoginItem, loginItemOptions, desktopEntry, quoteExec };

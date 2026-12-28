@@ -8,7 +8,7 @@ const { resolvePaths } = require('../../src/main/paths.cjs');
 const { parseEnv, loadEnvFiles } = require('../../src/main/env.cjs');
 const { createLogger, redact } = require('../../src/main/log.cjs');
 const { createStore } = require('../../src/main/store.cjs');
-const { setAutostart, desktopEntry } = require('../../src/main/autostart.cjs');
+const { setAutostart, desktopEntry, linuxLaunchCommand } = require('../../src/main/autostart.cjs');
 
 const mode = (file) => fs.statSync(file).mode & 0o777;
 
@@ -133,6 +133,17 @@ test('autostart writes, quotes and removes the desktop entry', (t) => {
   setAutostart({ file, command: null }, false);
   assert.equal(fs.existsSync(file), false);
   assert.match(desktopEntry(['/bin/x$y']), /Exec="\/bin\/x\\\$y" --hidden/);
+});
+
+test('autostart on Linux: an AppImage is started from its file, never from its temporary mount', () => {
+  const mount = '/tmp/.mount_StudyFabc123', image = '/home/u/Apps/StudyFlow-0.2.0-x64.AppImage';
+  const run = (o) => linuxLaunchCommand({ home: '/home/u', packaged: true, exists: () => false, env: {}, ...o });
+  assert.deepEqual(run({ env: { APPIMAGE: image, APPDIR: mount }, execPath: `${mount}/usr/lib/studyflow/studyflow` }), [image]);
+  // the .deb started from a terminal that is itself an AppImage inherits that terminal's variables
+  assert.deepEqual(run({ env: { APPIMAGE: '/home/u/term.AppImage', APPDIR: '/tmp/.mount_term' }, execPath: '/usr/lib/studyflow/studyflow' }), ['/usr/lib/studyflow/studyflow']);
+  assert.deepEqual(run({ execPath: '/usr/lib/studyflow/studyflow' }), ['/usr/lib/studyflow/studyflow']);
+  assert.equal(run({ packaged: false, execPath: '/x/electron' }), null);
+  if (process.platform !== 'win32') assert.deepEqual(run({ exists: (p) => p === '/home/u/.local/bin/studyflow', execPath: '/x' }), ['/home/u/.local/bin/studyflow']);
 });
 
 test('store keeps one snapshot per day, at most 7', (t) => {
