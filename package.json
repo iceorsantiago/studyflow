@@ -41,6 +41,9 @@
     "pdfjs-dist": "^6.4.299",
     "xlsx": "file:vendor/xlsx-0.20.3.tgz"
   },
+  "overrides": {
+    "node-gyp": "^13.2.0"
+  },
   "author": "iceorsantiago",
   "license": "MIT",
   "engines": {
