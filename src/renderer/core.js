@@ -1610,6 +1610,8 @@ ${input.fixed.join('\n')}`;
     return Object.keys(names).filter((p) => status && status[p]).map((p) => {
       const source = status[`${p}Source`] || null, decrypts = status[`${p}Decrypts`];
       const text = source === 'env' ? 'Set in the environment or the .env file; remove it there.'
+        // Off Windows, a locked keyring fails the same way as a key from another computer: never suggest removing it first.
+        : decrypts === false && status.backend !== 'dpapi' ? 'Saved, but it could not be decrypted just now. Your keyring may be locked: unlock it and restart StudyFlow. Only if this message stays, remove the key and save it again.'
         : decrypts === false ? 'Saved, but it cannot be decrypted on this computer (it was probably saved on another computer or user account). Remove it and save it again.'
         : decrypts === true ? 'Saved and encrypted; it decrypts on this computer.' : 'Saved and encrypted.';
       return { provider: p, name: names[p], source, decrypts: decrypts ?? null, removable: source === 'keyring', text };

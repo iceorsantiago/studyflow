@@ -333,6 +333,9 @@ test('Settings lists every saved API key with a Remove button, whatever AI provi
   assert.deepEqual(rows.map((r) => [r.provider, r.removable, r.decrypts]), [['gemini', true, false], ['claude', true, true], ['openai', false, null]]);
   assert.match(rows[0].text, /cannot be decrypted on this computer/);
   assert.match(rows[1].text, /decrypts on this computer/);
+  // on Linux a locked keyring looks the same as a foreign key, so the text asks to unlock it before removing anything
+  const locked = C.savedKeyRows({ ...status, backend: 'gnome_libsecret' })[0].text;
+  assert.match(locked, /keyring may be locked: unlock it/); assert.doesNotMatch(locked, /another computer/);
   assert.match(rows[2].text, /environment or the \.env file/);
   assert.deepEqual(C.savedKeyRows({ claude: false, gemini: false, openai: false }), []);
   assert.deepEqual(C.savedKeyRows(null), []);
