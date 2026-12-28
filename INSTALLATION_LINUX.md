@@ -29,7 +29,7 @@ studyflow
 
 ```bash
 npm ci && npm run make:deb      # out/make/deb/x64/studyflow_<version>_amd64.deb
-sudo apt install ./out/make/deb/x64/studyflow_0.1.0_amd64.deb
+sudo apt install ./out/make/deb/x64/studyflow_0.2.0_amd64.deb
 ```
 
 Installs to `/usr/lib/studyflow` with a `/usr/bin/studyflow` link (the Forge default). The package is unsigned. `npm run make` also builds the AppImage (needs `squashfs-tools`) and the zip.

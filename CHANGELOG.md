@@ -8,7 +8,7 @@ Version numbers start at 0.1.0, the first public version. Sections titled "Impor
 
 ## [0.2.0] - YYYY-MM-DD
 
-StudyFlow now runs on Windows. This version adds a Windows x64 installer next to the Linux packages; nothing changes for Linux users except the fix below. The files are not signed; check them against `SHA256SUMS.txt`.
+StudyFlow now runs on Windows. This version adds a Windows x64 installer next to the Linux packages; Linux users get the fixes below that are not about Windows. The files are not signed; check them against `SHA256SUMS.txt`.
 
 ### Added
 - **Windows x64 download**: `StudyFlow-0.2.0-Setup.exe` installs StudyFlow for your Windows account only, with no administrator rights, adds Start menu and Desktop shortcuts, and can start StudyFlow hidden in the tray when you sign in (Settings). A zip of the same app is also available. The installer is not signed, so Windows SmartScreen asks you to confirm ("More info", then "Run anyway").
@@ -25,9 +25,10 @@ StudyFlow now runs on Windows. This version adds a Windows x64 installer next to
 - The Windows file properties of `studyflow.exe` and `StudyFlow-Setup.exe` name StudyFlow and its author (they showed Electron's 2015 GitHub copyright and a long description as the product name).
 - Uninstalling on Windows leaves nothing of the app behind. A copy of the app (`app-<version>\studyflow.exe`, about 250 MB) and `squirrel.exe` were often left in `%LOCALAPPDATA%\StudyFlow` because of a bug in the installer framework (Squirrel.Windows 2.0.1); the package no longer puts `squirrel.exe` in the app folder. The uninstaller also removes the extra Start menu shortcut and notification registration that Windows notifications create, after checking they belong to this install. Your data is never touched.
 - A new Windows install always gets its Start menu and Desktop shortcuts. The installer gives StudyFlow about 15 seconds to create them, and the first start of a freshly installed copy can take longer while Windows scans it; StudyFlow now creates them again on its first normal start.
+- **"Start at sign-in" from the AppImage** (Linux) works after you quit the app: the entry pointed at the AppImage's temporary folder and now points at the AppImage file. If you turned it on in 0.1.0, turn it off and on again.
 
 ### Changed
-- Settings says whether each saved API key can be decrypted on this computer (Windows data protection or the Linux keyring), checked locally without sending the key anywhere. A key copied from another computer or account is flagged so you can remove it and save it again.
+- Settings says whether each saved API key can be decrypted on this computer (Windows data protection or the Linux keyring), checked locally without sending the key anywhere. A key copied from another computer or account is flagged so you can remove it and save it again. On Linux, where a locked keyring looks the same, the message asks you to unlock it first.
 
 ## [0.1.0] - 2026-12-22
 
