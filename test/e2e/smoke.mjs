@@ -54,7 +54,7 @@ const claudeMock = await mock(() => ({ json: { id: 'm', type: 'message', role: '
 
 // ---- launching and CDP
 const baseEnv = () => {
-  const keep = ['PATH', 'WAYLAND_DISPLAY', 'DISPLAY', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_SESSION_TYPE', 'XDG_CURRENT_DESKTOP', 'LANG', 'XAUTHORITY'];
+  const keep = ['PATH', 'TZ', 'WAYLAND_DISPLAY', 'DISPLAY', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_SESSION_TYPE', 'XDG_CURRENT_DESKTOP', 'LANG', 'XAUTHORITY'];
   const env = Object.fromEntries(keep.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
   // Windows needs its whole environment (SystemRoot, TEMP...); the home, profile folders and Electron profile point into HOME.
   const platformEnv = WIN ? { ...process.env, USERPROFILE: HOME, APPDATA: path.join(HOME, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(HOME, 'AppData', 'Local'), SF_PROFILE_DIR: DIRS.profile } : env;
@@ -370,6 +370,10 @@ try {
     document.querySelector('[data-page="Home"]').click(); await sleep(500);
     const h = document.querySelector('#homeHero.sf-hero'); if (!h) return { absent: true, view: document.querySelector('#content')?.dataset.view, slot: !!document.querySelector('#homeHero'), slotHtml: (document.querySelector('#homeHero')?.innerHTML || '').length, btn: !!document.querySelector('[data-page="Home"]'), mode: window.SFCompanion?.getMode?.() };
     const st = () => h.querySelector('.sf-cat')?.getAttribute('data-state');
+    // The cat may be changing pose when Home opens (it falls asleep after 22:00), and it crosses the edge for a moment
+    // while it moves. The rule is about where it comes to rest, so wait (up to 4 s) until it stands still.
+    const catBox = () => { const r = h.querySelector('.sf-cat').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; };
+    for (let i = 0, still = 0, last = catBox(); i < 20 && still < 3; i++) { await sleep(200); const next = catBox(); still = next.every((v, k) => Math.abs(v - last[k]) < 3) ? still + 1 : 0; last = next; }
     const box = h.querySelector('.hero-laptop').getBoundingClientRect(), hb = h.getBoundingClientRect(), cb = h.querySelector('.sf-cat').getBoundingClientRect();
     const pr = h.parentElement.getBoundingClientRect(), pcs = getComputedStyle(h.parentElement), col = pr.width - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight) - (h.parentElement.offsetWidth - h.parentElement.clientWidth), inside = cb.left >= hb.left + 6 && cb.right <= hb.right - 6 && cb.top >= hb.top + 2 && cb.bottom <= hb.bottom - 2;
     return { role: h.getAttribute('role'), label: !!h.getAttribute('aria-label'), hidden: h.querySelector('svg').getAttribute('aria-hidden'), laptopShare: Math.round(box.width / hb.width * 100), fullWidth: hb.width >= Math.min(col, 1040) - 3, heroW: Math.round(hb.width), heroH: Math.round(hb.height), catInside: inside, catOverLaptop: cb.left < box.right - 4 && cb.right > box.left + 4 && cb.top < box.bottom && cb.bottom > box.top, first: st(), count: window.SFHero.count(),
