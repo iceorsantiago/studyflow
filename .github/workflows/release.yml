@@ -22,12 +22,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
-      - name: Tag matches package.json version
+      - name: Tag matches package.json version, and the changelog section is dated
         if: github.event_name == 'push'
         run: |
           version="$(node -p "require('./package.json').version")"
           if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          if ! grep -qE "^## \\[${version//./\\.}\\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md needs a heading '## [$version] - <date>' with a real date"
             exit 1
           fi
       - name: Packaging and test tools
