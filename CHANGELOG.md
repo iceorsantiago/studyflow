@@ -6,7 +6,7 @@ Version numbers start at 0.1.0, the first public version. Sections titled "Impor
 
 ## [Unreleased]
 
-## [0.2.0] - YYYY-MM-DD
+## [0.2.0] - 2026-12-28
 
 StudyFlow now runs on Windows. This version adds a Windows x64 installer next to the Linux packages; Linux users get the fixes below that are not about Windows. The files are not signed; check them against `SHA256SUMS.txt`.
 
