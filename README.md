@@ -1,5 +1,7 @@
 # StudyFlow
 
+Laptop without a graphics card? See [StudyFlow Lite](https://github.com/iceorsantiago/studyflow-lite), a separate app with local AI only (not released yet, builds from source).
+
 [![ci](https://github.com/iceorsantiago/studyflow/actions/workflows/ci.yml/badge.svg)](https://github.com/iceorsantiago/studyflow/actions/workflows/ci.yml)
 [![security](https://github.com/iceorsantiago/studyflow/actions/workflows/security.yml/badge.svg)](https://github.com/iceorsantiago/studyflow/actions/workflows/security.yml)
 [![build](https://github.com/iceorsantiago/studyflow/actions/workflows/build.yml/badge.svg)](https://github.com/iceorsantiago/studyflow/actions/workflows/build.yml)
